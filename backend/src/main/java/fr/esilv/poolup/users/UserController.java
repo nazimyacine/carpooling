@@ -2,6 +2,7 @@ package fr.esilv.poolup.users;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,21 +11,39 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
+@Tag(name = "Profil", description = "Profil de l'utilisateur connecté et sa voiture")
 public class UserController {
 
     private final UserService userService;
 
     @GetMapping("/me")
+    @Operation(operationId = "getMyProfile", summary = "Voir mon profil")
+    @ApiResponse(responseCode = "200", description = "Profil de l'utilisateur connecté")
+    @ApiResponse(responseCode = "401", description = "Non connecté",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return userService.getProfile(Long.valueOf(jwt.getSubject()));
     }
 
     @PutMapping("/me")
+    @Operation(operationId = "updateMyProfile", summary = "Modifier mon profil",
+            description = "Met à jour le prénom, le nom et le modèle de voiture (facultatif).")
+    @ApiResponse(responseCode = "200", description = "Profil mis à jour")
+    @ApiResponse(responseCode = "400", description = "Données invalides",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "401", description = "Non connecté",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public UserResponse updateMe(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateProfile(Long.valueOf(jwt.getSubject()), request);
     }

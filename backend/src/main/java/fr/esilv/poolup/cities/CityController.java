@@ -2,20 +2,33 @@ package fr.esilv.poolup.cities;
 
 import java.util.List;
 
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/cities")
 @RequiredArgsConstructor
+@Tag(name = "Villes", description = "Villes de référence (chargées par Flyway) avec leurs coordonnées")
 public class CityController {
 
     private final CityService cityService;
 
     @GetMapping
+    @Operation(operationId = "listCities", summary = "Lister les villes",
+            description = "Toutes les villes de référence, triées par nom, avec latitude et longitude pour la carte.")
+    @ApiResponse(responseCode = "200", description = "Liste des villes")
+    @ApiResponse(responseCode = "401", description = "Non connecté",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public List<CityResponse> list() {
         return cityService.listCities();
     }
