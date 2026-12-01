@@ -47,6 +47,14 @@
 			<artifactId>spring-boot-starter-websocket</artifactId>
 		</dependency>
 
+		<!-- Documentation OpenAPI (/v3/api-docs) et Swagger UI (/swagger-ui.html).
+		     Branche 2.x : compatible Spring Boot 3 (la 3.x vise Spring Boot 4) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>2.10.1</version>
+		</dependency>
+
 		<!-- Base de données -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
