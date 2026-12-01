@@ -1,3 +1,6 @@
+# PoolUp en une commande : docker compose up -d --build, puis http://localhost:8000
+# Pour le développement local (back et front lancés hors Docker) : docker compose up -d db
+# Réglages (mot de passe de base, clé JWT, port) : copier .env.example en .env et l'adapter.
 services:
   db:
     image: postgres:16
@@ -15,6 +18,41 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backend:
+    build: ./backend
+    container_name: poolup-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DB_URL=jdbc:postgresql://db:5432/${POSTGRES_DB:-poolup}
+      - DB_USER=${POSTGRES_USER:-poolup}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-poolup}
+      # Clé de signature des jetons (au moins 32 caractères), lue dans .env ou l'environnement.
+      # Absente : le back garde sa clé de développement (application.properties), jamais en production.
+      - JWT_SECRET
+      # Profil demo : charge les données de démo (comptes @demo.poolup.fr, mot de passe demo1234)
+      - SPRING_PROFILES_ACTIVE=demo
+    # Pas de port publié : le back est joint par le front (nginx) sur le réseau interne
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/v3/api-docs || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  frontend:
+    build:
+      # Racine du dépôt : le build du front a besoin de openapi/openapi.json
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: poolup-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${POOLUP_PORT:-8000}:80"
 
 volumes:
   db-data:
