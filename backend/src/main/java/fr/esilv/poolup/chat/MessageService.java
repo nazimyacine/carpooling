@@ -55,6 +55,13 @@ public class MessageService {
                         BookingStatus.CONFIRMED);
     }
 
+    @Transactional(readOnly = true)
+    public void checkTripChatAccess(Long tripId, Long userId) {
+        Trip trip = tripRepository.findById(tripId)
+                .orElseThrow(() -> ApiException.notFound("Trajet introuvable."));
+        ensureUserCanAccessTripChat(trip, userId);
+    }
+
     private void ensureUserCanAccessTripChat(Trip trip, Long userId) {
         if (!canAccessTripChat(trip, userId)) {
             throw ApiException.forbidden("Vous n'avez pas accès à cette discussion.");

@@ -2,12 +2,14 @@ package fr.esilv.poolup.chat;
 
 import java.security.Principal;
 
+import jakarta.validation.Valid;
+
+import org.springframework.messaging.MessagingException;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.handler.annotation.SendTo;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Controller;
 
 import lombok.RequiredArgsConstructor;
@@ -21,22 +23,19 @@ public class ChatWebSocketController {
     @MessageMapping("/chat/{tripId}")
     @SendTo("/topic/trips/{tripId}")
     public MessageResponse send(@DestinationVariable Long tripId, Principal principal,
-            @Payload MessageRequest request) {
-        Long userId = extractUserId(principal);
+            @Valid @Payload MessageRequest request) {
+        Long userId = requireUserId(principal);
         return messageService.sendMessage(tripId, userId, request.content());
     }
 
-    private static Long extractUserId(Principal principal) {
-        if (principal instanceof AbstractAuthenticationToken token && token.getPrincipal() instanceof Jwt jwt) {
-            return Long.valueOf(jwt.getSubject());
+    static Long requireUserId(Principal principal) {
+        if (!(principal instanceof JwtAuthenticationToken token) || !token.isAuthenticated()) {
+            throw new MessagingException("Authentification STOMP requise.");
         }
-        if (principal != null && principal.getName() != null) {
-            try {
-                return Long.valueOf(principal.getName());
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
+        try {
+            return Long.valueOf(token.getToken().getSubject());
+        } catch (NumberFormatException ex) {
+            throw new MessagingException("Identité STOMP invalide.", ex);
         }
-        throw new IllegalStateException("Authentification STOMP manquante.");
     }
 }
