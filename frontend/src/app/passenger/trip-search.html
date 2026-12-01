@@ -1,0 +1,58 @@
+<h1>Rechercher un trajet</h1>
+<form class="workspace-card search-form" [formGroup]="form" (ngSubmit)="search()">
+  <div class="workspace-field">
+    <label for="departure">Ville de départ</label>
+    <select id="departure" formControlName="departureCityId">
+      <option [ngValue]="null">Toutes les villes</option>
+      @for (city of cities(); track city.id) {
+        <option [ngValue]="city.id">{{ city.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="workspace-field">
+    <label for="arrival">Ville d’arrivée</label>
+    <select id="arrival" formControlName="arrivalCityId">
+      <option [ngValue]="null">Toutes les villes</option>
+      @for (city of cities(); track city.id) {
+        <option [ngValue]="city.id">{{ city.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="workspace-field">
+    <label for="search-date">Date de départ</label>
+    <input id="search-date" type="date" formControlName="date">
+  </div>
+  <button class="primary" type="submit">Rechercher</button>
+</form>
+@if (citiesError()) { <p class="error-summary" role="alert">{{ citiesError() }}</p> }
+@if (error()) {
+  <p class="error-summary" role="alert">{{ error() }}</p>
+} @else if (loading()) {
+  <p role="status">Recherche en cours…</p>
+} @else if (!trips().length) {
+  <p role="status">Aucun trajet trouvé pour cette recherche.</p>
+} @else {
+  <h2>{{ trips().length }} {{ trips().length === 1 ? 'trajet trouvé' : 'trajets trouvés' }}</h2>
+  <div class="workspace-split">
+    <ul class="workspace-list">
+      @for (trip of trips(); track trip.id) {
+        <li class="workspace-card result-card">
+          <div>
+            <h3>
+              @if (trip.id != null) {
+                <a [routerLink]="['/passenger/trajets', trip.id]" queryParamsHandling="preserve">{{ tripLabel(trip) }}</a>
+              } @else { {{ tripLabel(trip) }} }
+            </h3>
+            <p>{{ departureLabel(trip.departureAt) }}</p>
+            <p>{{ driverLabel(trip.driver) }} @if (trip.driver?.carModel; as car) { · {{ car }} }</p>
+          </div>
+          <div class="result-meta">
+            <strong>{{ priceLabel(trip.pricePerSeat) }}</strong>
+            <span>{{ trip.seatsAvailable === 0 || trip.status === 'FULL' ? 'Complet' : (trip.seatsAvailable ?? '—') + ' place(s)' }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="workspace-card"><app-trip-map [trips]="trips()" /></div>
+  </div>
+}
