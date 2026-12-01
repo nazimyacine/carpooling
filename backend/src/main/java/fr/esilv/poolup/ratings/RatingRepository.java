@@ -13,6 +13,21 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
 
     List<Rating> findByTripIdOrderByCreatedAtDesc(Long tripId);
 
+    @Query("""
+            select new fr.esilv.poolup.ratings.RatingCandidateResponse(p.id, p.firstName, substring(p.lastName, 1, 1))
+            from Booking b join b.passenger p
+            where b.trip.id = :tripId
+              and b.status = fr.esilv.poolup.bookings.BookingStatus.CONFIRMED
+              and p.id <> :driverId
+              and not exists (
+                  select r.id from Rating r
+                  where r.trip.id = :tripId and r.rater.id = :driverId and r.rated.id = p.id
+              )
+            order by p.firstName, p.lastName, p.id
+            """)
+    List<RatingCandidateResponse> findDriverRatingCandidates(@Param("tripId") Long tripId,
+            @Param("driverId") Long driverId);
+
     List<Rating> findByRatedIdOrderByCreatedAtDesc(Long ratedId);
 
     Optional<Rating> findByTripIdAndRaterIdAndRatedId(Long tripId, Long raterId, Long ratedId);

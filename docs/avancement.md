@@ -118,7 +118,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock
 | 4.3 | Passager : recherche + carte Leaflet, détail du trajet, mes réservations | [x] | Hela | SCRUM-35. Recherche par villes et date, carte OpenStreetMap, détail avec la note du conducteur, réservation et actualisation des places en cas de 409. Historique classé et annulation. Tous les appels REST passent par le client généré. Build et 24 tests verts, dont un par écran |
 | 4.4 | Conducteur : tableau de bord, publier / modifier / annuler un trajet | [x] | Hela | SCRUM-36. Tableau de bord par statut, formulaire validé avec aperçu cartographique, erreurs métier affichées et annulation confirmée. Bouton de notation visible sur les trajets terminés, à brancher par Baptiste. Build et 27 tests verts en local |
 | 4.5 | Messages (client STOMP) | [x] | Baptiste | SCRUM-37. `/messages` liste les trajets conduits et les réservations confirmées. `/messages/:tripId` vérifie l’accès via l’historique REST, puis ouvre STOMP sur `/ws` avec le JWT. Tests Angular de la liste des discussions, de l’historique et du direct, et du refus d’accès. |
-| 4.6 | Notes (formulaires passager et conducteur, moyenne affichée) | [ ] | Baptiste | SCRUM-38. Écrans à dessiner (voir points ouverts du CLAUDE.md) |
+| 4.6 | Notes (formulaires passager et conducteur, moyenne affichée) | [~] | Baptiste | SCRUM-38. `GET /api/trips/{tripId}/rating-candidates` donne au conducteur d’un trajet terminé les passagers confirmés qu’il peut encore noter. Route documentée et testée. |
 | 4.7 | Admin : signalements, utilisateurs, trajets | [ ] | Etienne | SCRUM-39, mercredi 02/12, après 3.11 |
 
 ## Phase 5 : livraison

@@ -102,6 +102,44 @@ class RatingIntegrationTests {
                 .andExpect(jsonPath("$.averageScore").value(5.0));
     }
 
+    @Test
+    void driverListsOnlyConfirmedPassengersTheyHaveNotRatedYet() throws Exception {
+        long tripId = completedTrip();
+        Member alreadyRated = data.member();
+        data.confirm(tripId, alreadyRated);
+        rate(tripId, driver, alreadyRated).andExpect(status().isCreated());
+        Member cancelled = data.member();
+        jdbc.update("""
+                INSERT INTO bookings (trip_id, passenger_id, seats, status, cancelled_at)
+                VALUES (?, ?, 1, 'CANCELLED', CURRENT_TIMESTAMP)
+                """, tripId, cancelled.id());
+
+        candidates(tripId, driver).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].userId").value(passenger.id()))
+                .andExpect(jsonPath("$[0].firstName").value("Test"))
+                .andExpect(jsonPath("$[0].lastNameInitial").value("M"))
+                .andExpect(jsonPath("$[0].email").doesNotExist());
+        rate(tripId, driver, passenger).andExpect(status().isCreated());
+        candidates(tripId, driver).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void onlyDriverOfCompletedTripCanListRatingCandidates() throws Exception {
+        long tripId = completedTrip();
+        mockMvc.perform(get("/api/trips/{tripId}/rating-candidates", tripId))
+                .andExpect(status().isUnauthorized());
+        candidates(tripId, passenger).andExpect(status().isForbidden());
+        candidates(data.trip(driver, TripStatus.OPEN), driver).andExpect(status().isConflict());
+        candidates(999999, driver).andExpect(status().isNotFound());
+    }
+
+    private ResultActions candidates(long tripId, Member member) throws Exception {
+        return mockMvc.perform(get("/api/trips/{tripId}/rating-candidates", tripId)
+                .header(HttpHeaders.AUTHORIZATION, member.authorization()));
+    }
+
     private long completedTrip() {
         long tripId = data.trip(driver, TripStatus.COMPLETED);
         data.confirm(tripId, passenger);

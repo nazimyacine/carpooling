@@ -63,6 +63,23 @@ public class RatingController {
         return ratingService.listTripRatings(tripId);
     }
 
+    @GetMapping("/trips/{tripId}/rating-candidates")
+    @Operation(operationId = "listDriverRatingCandidates", summary = "Lister les passagers que le conducteur peut noter",
+            description = "Réservé au conducteur du trajet terminé. Renvoie les passagers confirmés qu’il n’a pas encore notés.")
+    @ApiResponse(responseCode = "200", description = "Passagers à noter, liste vide si aucun")
+    @ApiResponse(responseCode = "401", description = "Non connecté",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "L’utilisateur n’est pas le conducteur du trajet",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Trajet introuvable",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Trajet non terminé",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    public List<RatingCandidateResponse> listDriverRatingCandidates(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long tripId) {
+        return ratingService.listDriverRatingCandidates(tripId, userId(jwt));
+    }
+
     @GetMapping("/users/{userId}/ratings")
     @Operation(operationId = "getUserRatingSummary", summary = "Note moyenne d'un utilisateur",
             description = "Moyenne et nombre de notes reçues, calculés à la lecture (0 et 0 si aucune note).")

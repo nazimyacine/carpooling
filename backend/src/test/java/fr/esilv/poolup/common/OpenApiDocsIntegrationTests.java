@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 class OpenApiDocsIntegrationTests {
 
-    /** The 28 REST operations of the API, as "METHOD path" (23 distinct paths). */
+    /** The REST operations of the API, as "METHOD path". */
     private static final Map<String, String> EXPECTED_OPERATIONS = Map.ofEntries(
             Map.entry("POST /api/auth/register", "register"),
             Map.entry("POST /api/auth/login", "login"),
@@ -55,6 +55,7 @@ class OpenApiDocsIntegrationTests {
             Map.entry("POST /api/trips/{tripId}/messages", "sendTripMessage"),
             Map.entry("POST /api/trips/{tripId}/ratings", "rateTripMember"),
             Map.entry("GET /api/trips/{tripId}/ratings", "listTripRatings"),
+            Map.entry("GET /api/trips/{tripId}/rating-candidates", "listDriverRatingCandidates"),
             Map.entry("GET /api/users/{userId}/ratings", "getUserRatingSummary"),
             Map.entry("POST /api/reports", "submitReport"),
             Map.entry("GET /api/admin/reports", "listReports"),
@@ -108,9 +109,9 @@ class OpenApiDocsIntegrationTests {
         Map<String, String> actual = new HashMap<>();
         operations().forEach(op -> actual.put(op.method().toUpperCase() + " " + op.path(), op.node().path("operationId").asText()));
 
-        assertThat(expectedPaths).hasSize(23);
+        assertThat(expectedPaths).hasSize(24);
         assertThat(fieldNames(spec.path("paths"))).containsExactlyInAnyOrderElementsOf(expectedPaths);
-        assertThat(actual).hasSize(28).isEqualTo(EXPECTED_OPERATIONS);
+        assertThat(actual).hasSize(29).isEqualTo(EXPECTED_OPERATIONS);
     }
 
     @Test

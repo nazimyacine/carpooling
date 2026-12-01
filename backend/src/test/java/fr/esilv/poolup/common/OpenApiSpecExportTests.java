@@ -65,7 +65,7 @@ class OpenApiSpecExportTests {
 
         JsonNode written = objectMapper.readTree(Files.readString(SPEC_FILE, StandardCharsets.UTF_8));
         assertThat(written.path("info").path("title").asText()).isEqualTo("PoolUp API");
-        assertThat(countOperations(written)).isEqualTo(28);
+        assertThat(countOperations(written)).isEqualTo(29);
     }
 
     /** Same document with the keys of every object in alphabetical order; arrays keep their order. */

@@ -31,9 +31,7 @@ public class RatingService {
         Trip trip = tripRepository.findById(tripId)
                 .orElseThrow(() -> ApiException.notFound("Trajet introuvable."));
 
-        if (trip.getStatus() != TripStatus.COMPLETED) {
-            throw ApiException.conflict("La note n'est possible que pour un trajet terminé.");
-        }
+        requireCompletedTrip(trip);
 
         User rater = userRepository.findById(raterId)
                 .orElseThrow(() -> ApiException.unauthorized("Compte introuvable."));
@@ -52,6 +50,17 @@ public class RatingService {
 
         Rating rating = new Rating(trip, rater, rated, request.score(), request.comment());
         return RatingResponse.from(ratingRepository.saveAndFlush(rating));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RatingCandidateResponse> listDriverRatingCandidates(Long tripId, Long driverId) {
+        Trip trip = tripRepository.findById(tripId)
+                .orElseThrow(() -> ApiException.notFound("Trajet introuvable."));
+        if (!Objects.equals(trip.getDriver().getId(), driverId)) {
+            throw ApiException.forbidden("Seul le conducteur peut consulter les passagers à noter.");
+        }
+        requireCompletedTrip(trip);
+        return ratingRepository.findDriverRatingCandidates(tripId, driverId);
     }
 
     @Transactional(readOnly = true)
@@ -83,5 +92,11 @@ public class RatingService {
         }
 
         throw ApiException.forbidden("Vous n'avez pas voyagé avec cette personne sur ce trajet.");
+    }
+
+    private static void requireCompletedTrip(Trip trip) {
+        if (trip.getStatus() != TripStatus.COMPLETED) {
+            throw ApiException.conflict("La note n'est possible que pour un trajet terminé.");
+        }
     }
 }
