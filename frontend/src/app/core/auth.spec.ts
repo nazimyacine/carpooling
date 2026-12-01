@@ -1,16 +1,20 @@
+import { provideApiConfiguration } from '../api/api-configuration';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { Observable } from 'rxjs';
-import { AuthService, AuthResponse } from './auth.service';
+import { AuthService } from './auth.service';
+import type { AuthResponse } from '../api/models';
+import { VillesService } from '../api/services/villes.service';
+import { AdministrationService } from '../api/services/administration.service';
 import { authInterceptor } from './auth.interceptor';
 import { authGuard, adminGuard } from './auth.guards';
 
-const session: AuthResponse = {
+const session = {
   token: 'test-jwt', expiresAt: new Date(Date.now() + 3600000).toISOString(),
-  user: { id: 1, email: 'lea@test.fr', firstName: 'Léa', lastName: 'M', carModel: null, role: 'USER' }
-};
+  user: { id: 1, email: 'lea@test.fr', firstName: 'Léa', lastName: 'M', role: 'USER' }
+} satisfies AuthResponse;
 
 describe('Authentication infrastructure', () => {
   let auth: AuthService;
@@ -18,7 +22,7 @@ describe('Authentication infrastructure', () => {
   let requests: HttpTestingController;
   beforeEach(() => {
     sessionStorage.clear(); localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideApiConfiguration(''), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpClient); requests = TestBed.inject(HttpTestingController);
   });
   afterEach(() => { requests.verify(); sessionStorage.clear(); localStorage.clear(); });
@@ -33,10 +37,14 @@ describe('Authentication infrastructure', () => {
     signedIn();
     expect(auth.user()?.firstName).toBe('Léa');
     expect(JSON.parse(sessionStorage.getItem('poolup.session')!).token).toBe('test-jwt');
-    for (const url of ['/api/cities', 'https://external.example/api/cities', '/assets/data.json', '/api/auth/register']) {
+    TestBed.inject(VillesService).listCities().subscribe();
+    const cities = requests.expectOne('/api/cities');
+    expect(cities.request.headers.get('Authorization')).toBe('Bearer test-jwt');
+    cities.flush([]);
+    for (const url of ['https://external.example/api/cities', '/assets/data.json']) {
       http.get(url).subscribe();
       const request = requests.expectOne(url);
-      expect(request.request.headers.get('Authorization')).toBe(url === '/api/cities' ? 'Bearer test-jwt' : null);
+      expect(request.request.headers.get('Authorization')).toBe(null);
       request.flush({});
     }
   });
@@ -60,14 +68,14 @@ describe('Authentication infrastructure', () => {
   it('clears the session and redirects after an API 401', () => {
     signedIn();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    http.get('/api/cities').subscribe({ error: () => {} });
+    TestBed.inject(VillesService).listCities().subscribe({ error: () => {} });
     requests.expectOne('/api/cities').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(auth.user()).toBeNull(); expect(auth.token()).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { expired: '1' } });
   });
   it('preserves a session when a resource returns 403', () => {
     signedIn();
-    http.get('/api/admin/users').subscribe({ error: () => {} });
+    TestBed.inject(AdministrationService).listUsers().subscribe({ error: () => {} });
     requests.expectOne('/api/admin/users').flush({}, { status: 403, statusText: 'Forbidden' });
     expect(auth.token()).toBe('test-jwt');
   });

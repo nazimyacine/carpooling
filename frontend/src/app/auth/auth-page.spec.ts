@@ -1,3 +1,4 @@
+import { provideApiConfiguration } from '../api/api-configuration';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -8,7 +9,7 @@ import { AuthService } from '../core/auth.service';
 describe('Login and registration', () => {
   let requests: HttpTestingController;
   function setup(register = false, returnUrl: string | null = null) {
-    TestBed.configureTestingModule({ imports: [AuthPage], providers: [
+    TestBed.configureTestingModule({ imports: [AuthPage], providers: [provideApiConfiguration(''),
       provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { data: { register }, queryParamMap: convertToParamMap(returnUrl ? { returnUrl } : {}) } } }
     ] });
