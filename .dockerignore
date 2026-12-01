@@ -1,0 +1,9 @@
+# Contexte de build du front (racine du dépôt) : seulement frontend/ et openapi/ sont utiles
+.git/
+**/node_modules/
+**/target/
+**/dist/
+**/.angular/
+backend/
+docs/
+.env
