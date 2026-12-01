@@ -1,0 +1,20 @@
+.conversation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 220px); gap: 16px; align-items: start; }
+.panel { background: white; border: 1px solid #e0e7e1; border-radius: 14px; padding: 20px; }
+.thread { display: grid; gap: 16px; }
+.thread h2, .trip h2 { margin: 0 0 6px; font-size: 21px; }
+time, .history > p { color: #536e64; font-size: 14px; }
+.history { min-height: 180px; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.history article { align-self: flex-start; max-width: min(100%, 440px); background: #f0f3f1; border-radius: 10px; padding: 10px 12px; }
+.history article.mine { align-self: flex-end; background: #e6f4eb; }
+.history small { display: block; color: #45645b; }
+.history small time { font-size: inherit; margin-left: 6px; }
+.history article p { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+form > label { margin-top: 0; }
+.compose { display: flex; gap: 10px; align-items: end; }
+textarea { flex: 1; min-width: 0; resize: vertical; font: inherit; border: 1px solid #c8d5ce; border-radius: 8px; padding: 10px; }
+.compose button { width: auto; }
+dl { margin-bottom: 0; }
+dt { font-size: 13px; font-weight: 600; }
+dd { margin: 4px 0 12px; }
+dd:last-child { margin-bottom: 0; }
+@media (max-width: 990px) { .conversation { grid-template-columns: 1fr; } }

@@ -1,0 +1,57 @@
+@if (loading()) {
+  <p class="panel" role="status">Chargement de la discussion…</p>
+} @else if (error()) {
+  <p class="error-summary" role="alert">{{ error() }}</p>
+} @else if (trip(); as trip) {
+  <div class="conversation">
+    <section class="panel thread" aria-labelledby="discussion-title">
+      <header>
+        <h2 id="discussion-title">{{ tripLabel(trip) }}</h2>
+        @if (trip.departureAt) {
+          <time [attr.datetime]="trip.departureAt">{{ departureLabel(trip.departureAt) }}</time>
+        }
+      </header>
+
+      <div #history class="history" role="log" aria-label="Historique de la discussion">
+        @for (message of messages(); track message.id) {
+          <article [class.mine]="message.senderId === me()?.id">
+            <small>
+              {{ message.senderId === me()?.id ? 'Vous' : message.senderFirstName + ' ' + message.senderLastName }}
+              @if (message.sentAt) {
+                <time [attr.datetime]="message.sentAt">{{ message.sentAt | date: 'dd/MM, HH:mm' }}</time>
+              }
+            </small>
+            <p>{{ message.content }}</p>
+          </article>
+        } @empty {
+          <p>Aucun message pour ce trajet.</p>
+        }
+      </div>
+
+      <form (ngSubmit)="send()">
+        @if (connectionError()) {
+          <p class="error-summary" role="alert">{{ connectionError() }}</p>
+        } @else if (!connected()) {
+          <p class="notice" role="status">Connexion à la discussion…</p>
+        }
+        <label for="chat-message">Votre message</label>
+        <div class="compose">
+          <textarea id="chat-message" name="content" rows="2" maxlength="2000" [(ngModel)]="draft"></textarea>
+          <button type="submit" class="primary" [disabled]="!connected() || !draft.trim()">Envoyer</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel trip">
+      <h2>Le trajet</h2>
+      <dl>
+        <dt>Rendez-vous</dt>
+        <dd>{{ trip.meetingPoint }}</dd>
+        <dt>Conducteur</dt>
+        <dd>{{ driverLabel(trip.driver) }}</dd>
+        <dt>Places réservées</dt>
+        <dd>{{ trip.seatsBooked }} sur {{ trip.seatsTotal }}</dd>
+      </dl>
+    </aside>
+  </div>
+}

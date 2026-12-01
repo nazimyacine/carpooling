@@ -8,6 +8,7 @@
         <button type="button" [attr.aria-pressed]="auth.mode() === 'passenger'" (click)="switchMode('passenger')">Passager</button>
         <button type="button" [attr.aria-pressed]="auth.mode() === 'driver'" (click)="switchMode('driver')">Conducteur</button>
       </nav>
+      <a routerLink="/messages">Messages</a>
     }
     <span class="account">{{ user.firstName }}</span>
     <button class="logout" type="button" (click)="logout()">Déconnexion</button>

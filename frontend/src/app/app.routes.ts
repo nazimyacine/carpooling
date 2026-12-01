@@ -5,6 +5,14 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./auth/auth-page').then(m => m.AuthPage) },
   { path: 'register', loadComponent: () => import('./auth/auth-page').then(m => m.AuthPage), data: { register: true } },
   {
+    path: 'messages',
+    canActivate: [authGuard],
+    loadComponent: () => import('./chat/chat-inbox').then(m => m.ChatInbox),
+    children: [
+      { path: ':tripId', loadComponent: () => import('./chat/chat-thread').then(m => m.ChatThread) },
+    ],
+  },
+  {
     path: 'passenger',
     canActivate: [authGuard],
     loadComponent: () => import('./passenger/passenger-shell').then(m => m.PassengerShell),
