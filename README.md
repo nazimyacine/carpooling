@@ -53,6 +53,7 @@ Un seul compte pour tout le monde : à la connexion, on choisit le mode **passag
 backend/             application Spring Boot (API REST + WebSocket)
 frontend/            application Angular
 docs/                documents de conception et maquettes
+openapi/openapi.json spec OpenAPI de l'API, réécrite par "cd backend && ./mvnw verify" : ne pas modifier à la main
 docker-compose.yml   lancement de l'ensemble en une commande
 ```
 

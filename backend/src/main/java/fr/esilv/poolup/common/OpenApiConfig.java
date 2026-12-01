@@ -1,5 +1,7 @@
 package fr.esilv.poolup.common;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -8,6 +10,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 
 /**
  * OpenAPI description served at {@code /v3/api-docs} (Swagger UI: {@code /swagger-ui.html}).
@@ -34,6 +37,9 @@ public class OpenApiConfig {
                         .scheme("bearer")
                         .bearerFormat("JWT")
                         .description("Jeton reçu à la connexion (POST /api/auth/login).")))
+                // Relative server: the same spec works behind the Angular proxy, in Docker and in tests,
+                // and the exported openapi/openapi.json does not depend on the port of the run
+                .servers(List.of(new Server().url("/")))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
     }
 }
