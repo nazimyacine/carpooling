@@ -27,6 +27,10 @@ export function futureDeparture(departureAt?: string): boolean {
   return Date.parse(departureAt ?? '') > Date.now();
 }
 
+export function editableTrip(trip: TripResponse): boolean {
+  return (trip.status === 'OPEN' || trip.status === 'FULL') && futureDeparture(trip.departureAt);
+}
+
 export function readPositiveId(value: string | null): number | undefined {
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : undefined;

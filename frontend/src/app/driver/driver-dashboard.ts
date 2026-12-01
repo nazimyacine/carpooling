@@ -1,0 +1,83 @@
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import type { TripResponse } from '../api/models';
+import { TrajetsService } from '../api/services/trajets.service';
+import { apiError, departureLabel, editableTrip, priceLabel, tripLabel } from '../core/trip-display';
+
+@Component({
+  selector: 'app-driver-dashboard',
+  imports: [RouterLink],
+  templateUrl: './driver-dashboard.html'
+})
+export class DriverDashboard {
+  private readonly api = inject(TrajetsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly trips = signal<TripResponse[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly feedback = signal('');
+  readonly confirming = signal<number | null>(null);
+  readonly busy = signal(false);
+  readonly groups = computed(() => {
+    const trips = this.trips();
+    return [
+      { title: 'À venir', items: trips.filter(editableTrip), empty: 'Aucun trajet à venir.' },
+      { title: 'Passés', items: trips.filter(trip => trip.status !== 'CANCELLED' && !editableTrip(trip)).reverse(), empty: 'Aucun trajet passé.' },
+      { title: 'Annulés', items: trips.filter(trip => trip.status === 'CANCELLED').reverse(), empty: 'Aucun trajet annulé.' }
+    ];
+  });
+  readonly tripLabel = tripLabel;
+  readonly departureLabel = departureLabel;
+  readonly priceLabel = priceLabel;
+  readonly editable = editableTrip;
+
+  constructor() {
+    this.api.listMyTrips().pipe(
+      takeUntilDestroyed(),
+      finalize(() => this.loading.set(false))
+    ).subscribe({
+      next: trips => this.trips.set(trips),
+      error: error => this.error.set(apiError(error, 'Impossible de charger vos trajets.'))
+    });
+  }
+
+  statusLabel(trip: TripResponse): string {
+    switch (trip.status) {
+      case 'OPEN': return this.editable(trip) ? 'Ouvert' : 'Parti';
+      case 'FULL': return this.editable(trip) ? 'Complet' : 'Parti';
+      case 'COMPLETED': return 'Terminé';
+      case 'CANCELLED': return 'Annulé';
+      default: return 'Statut indisponible';
+    }
+  }
+
+  cancel(trip: TripResponse): void {
+    if (trip.id == null || this.confirming() !== trip.id || this.busy()) return;
+    if (!this.editable(trip)) {
+      this.confirming.set(null);
+      this.error.set('Ce trajet ne peut plus être annulé.');
+      return;
+    }
+
+    const id = trip.id;
+    this.busy.set(true);
+    this.error.set('');
+    this.feedback.set('');
+    this.api.cancelTrip({ id }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.busy.set(false))
+    ).subscribe({
+      next: updated => {
+        this.trips.update(trips => trips.map(item => item.id === id ? updated : item));
+        this.confirming.set(null);
+        this.feedback.set('Le trajet a été annulé.');
+      },
+      error: error => {
+        this.confirming.set(null);
+        this.error.set(apiError(error, 'Impossible d’annuler ce trajet.'));
+      }
+    });
+  }
+}

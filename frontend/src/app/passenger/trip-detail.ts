@@ -10,7 +10,7 @@ import { ReservationsService } from '../api/services/reservations.service';
 import { TrajetsService } from '../api/services/trajets.service';
 import { AuthService } from '../core/auth.service';
 import { apiError, departureLabel, driverLabel, futureDeparture, priceLabel, readPositiveId, tripLabel } from '../core/trip-display';
-import { TripMap } from './trip-map';
+import { TripMap } from '../core/trip-map';
 
 @Component({
   selector: 'app-trip-detail',

@@ -14,7 +14,15 @@ export const routes: Routes = [
       { path: 'reservations', loadComponent: () => import('./passenger/my-bookings').then(m => m.MyBookings) }
     ]
   },
-  { path: 'driver', canActivate: [authGuard], loadComponent: () => import('./home/home').then(m => m.Home), data: { area: 'Conducteur', description: 'La publication et le suivi de vos trajets seront disponibles ici.' } },
+  {
+    path: 'driver',
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./driver/driver-dashboard').then(m => m.DriverDashboard) },
+      { path: 'publier', loadComponent: () => import('./driver/driver-trip-form').then(m => m.DriverTripForm) },
+      { path: 'trajets/:id/modifier', loadComponent: () => import('./driver/driver-trip-form').then(m => m.DriverTripForm) }
+    ]
+  },
   { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./home/home').then(m => m.Home), data: { area: 'Administration', description: 'La gestion des signalements, utilisateurs et trajets sera disponible ici.' } },
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: '**', redirectTo: 'login' }

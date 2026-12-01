@@ -1,0 +1,71 @@
+<div class="workspace">
+  <a routerLink="/driver">← Mes trajets</a>
+  <h1>{{ editing() ? 'Modifier le trajet' : 'Publier un trajet' }}</h1>
+  @if (loadError()) { <p class="error-summary" role="alert">{{ loadError() }}</p> }
+  @if (citiesError()) { <p class="error-summary" role="alert">{{ citiesError() }}</p> }
+  @if (tripLoading() || citiesLoading()) {
+    <p role="status">Chargement du formulaire…</p>
+  } @else if (!loadError() && !citiesError()) {
+    <div class="workspace-split">
+      <form class="workspace-card trip-form" [formGroup]="form" (ngSubmit)="save()">
+        <div class="workspace-fields">
+          <div class="workspace-field">
+            <label for="driver-departure">Ville de départ</label>
+            <select id="driver-departure" formControlName="departureCityId" required>
+              <option [ngValue]="null">Choisir une ville</option>
+              @for (city of cities(); track city.id) {
+                <option [ngValue]="city.id">{{ city.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="workspace-field">
+            <label for="driver-arrival">Ville d’arrivée</label>
+            <select id="driver-arrival" formControlName="arrivalCityId" required>
+              <option [ngValue]="null">Choisir une ville</option>
+              @for (city of cities(); track city.id) {
+                <option [ngValue]="city.id">{{ city.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="workspace-field">
+          <label for="meeting-point">Point de rendez-vous</label>
+          <input id="meeting-point" formControlName="meetingPoint" maxlength="500" required>
+        </div>
+        <div class="workspace-field">
+          <label for="departure-time">Date et heure de départ (heure locale)</label>
+          <input id="departure-time" type="datetime-local" step="1" formControlName="departureAt" required>
+        </div>
+        <div class="workspace-fields">
+          <div class="workspace-field">
+            <label for="seat-count">Places proposées</label>
+            <input id="seat-count" type="number" min="1" max="8" step="1" formControlName="seatsTotal" required>
+          </div>
+          <div class="workspace-field">
+            <label for="seat-price">Prix par place (€)</label>
+            <input id="seat-price" type="number" min="0.01" step="0.01" formControlName="pricePerSeat" required>
+          </div>
+        </div>
+        <div class="workspace-field">
+          <label for="trip-description">Message aux passagers (facultatif)</label>
+          <textarea id="trip-description" rows="4" maxlength="2000" formControlName="description"></textarea>
+        </div>
+        @if (errors().length) {
+          <ul class="error-summary trip-errors" role="alert">
+            @for (error of errors(); track $index) { <li>{{ error }}</li> }
+          </ul>
+        }
+        <div class="workspace-actions">
+          <button type="submit" class="primary" [disabled]="busy()">
+            {{ busy() ? 'Enregistrement…' : editing() ? 'Enregistrer les modifications' : 'Publier le trajet' }}
+          </button>
+          <a routerLink="/driver">Annuler</a>
+        </div>
+      </form>
+      <section class="workspace-card">
+        <h2>Aperçu du trajet</h2>
+        <app-trip-map [trips]="preview()" />
+      </section>
+    </div>
+  }
+</div>

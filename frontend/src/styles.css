@@ -87,3 +87,15 @@ legend { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
   .search-form { grid-template-columns: 1fr; }
   .result-meta { justify-items: start; }
 }
+
+.workspace-heading, .workspace-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.workspace-heading { justify-content: space-between; }
+.primary-link { width: auto; text-decoration: none; }
+.workspace-actions .primary { width: auto; }
+.cancel-panel { margin-top: 16px; padding-top: 8px; border-top: 1px solid #e0e7e1; }
+.trip-form { display: grid; gap: 16px; }
+.workspace-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.trip-errors { padding-left: 32px; }
+@media (max-width: 460px) {
+  .workspace-fields { grid-template-columns: 1fr; }
+}

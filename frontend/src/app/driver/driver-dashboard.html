@@ -1,0 +1,53 @@
+<div class="workspace">
+  <div class="workspace-heading">
+    <h1>Mes trajets</h1>
+    <a class="primary primary-link" routerLink="/driver/publier">Publier un trajet</a>
+  </div>
+  @if (error()) { <p class="error-summary" role="alert">{{ error() }}</p> }
+  @if (feedback()) { <p class="notice" role="status">{{ feedback() }}</p> }
+  @if (loading()) {
+    <p role="status">Chargement de vos trajets…</p>
+  } @else {
+    @for (group of groups(); track group.title) {
+      <section class="workspace-section">
+        <h2>{{ group.title }}</h2>
+        <ul class="workspace-list">
+          @for (trip of group.items; track trip.id) {
+            <li class="workspace-card">
+              <div class="result-card">
+                <div>
+                  <h3>{{ tripLabel(trip) }}</h3>
+                  <p>{{ departureLabel(trip.departureAt) }}</p>
+                  <p>{{ priceLabel(trip.pricePerSeat) }} par place · Places restantes : {{ trip.seatsAvailable ?? '—' }} sur {{ trip.seatsTotal ?? '—' }}</p>
+                </div>
+                <div class="result-meta">
+                  <strong [class.status-cancelled]="trip.status === 'CANCELLED'">{{ statusLabel(trip) }}</strong>
+                  @if (trip.id != null && editable(trip)) {
+                    <div class="workspace-actions">
+                      <a [routerLink]="['/driver/trajets', trip.id, 'modifier']">Modifier</a>
+                      <button type="button" class="secondary" [disabled]="busy()" (click)="confirming.set(trip.id)">Annuler le trajet</button>
+                    </div>
+                  } @else if (trip.status === 'COMPLETED') {
+                    <button type="button" class="secondary" disabled>Noter les passagers</button>
+                  }
+                </div>
+              </div>
+              @if (trip.id != null && confirming() === trip.id) {
+                <div class="cancel-panel">
+                  <p>Annuler ce trajet ? Toutes les réservations associées seront annulées.</p>
+                  <div class="workspace-actions">
+                    <button type="button" class="secondary" [disabled]="busy()" (click)="confirming.set(null)">Conserver le trajet</button>
+                    <button type="button" class="secondary status-cancelled" [disabled]="busy()" (click)="cancel(trip)">
+                      {{ busy() ? 'Annulation…' : 'Confirmer l’annulation' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+        @if (!group.items.length) { <p>{{ group.empty }}</p> }
+      </section>
+    }
+  }
+</div>
