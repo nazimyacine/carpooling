@@ -7,21 +7,17 @@ Colonne « Qui » : prénom de la personne qui a pris l'étape, pour que deux pe
 
 ## Où on en est
 
-- **Plan de fin de projet** : `docs/plan-fin-projet.md` (version du 01/12 au soir) donne la répartition, l'ordre et les tickets Jira de chacun. Défense le vendredi 04/12/2026, gel du code le jeudi 03/12 à 20h
-- **Exigences du prof** : (1) API exposée en OpenAPI : faite (0.6, SCRUM-17) ; spec exportée dans `openapi/openapi.json` : faite (0.7, SCRUM-69). (2) Client TypeScript généré depuis cette spec : génération et intégration auth faites (0.8 et 0.9, Hela). (3) Back et front synchronisés à la compilation et en CI : contrôle de la spec et enchaînement back → front en place (0.10, Hela)
-- **Front passager et conducteur (01/12/2026, Hela)** : recherche, carte, fiche trajet, réservations, tableau de bord conducteur et formulaire trajet (4.3 et 4.4)
-- **Dernières étapes réalisées (01/12/2026, Nazim)** : 0.6 Swagger (28 opérations documentées), 0.7 export de la spec, 5.1 Docker Compose complet (`docker compose up -d --build`, http://localhost:8000). 95 tests back et 21 tests front verts en local
-- **Ce soir (mardi 01/12)** :
-  - Hela : 0.8 (SCRUM-70) client généré, 0.9 (SCRUM-71) remplacement des appels écrits à la main, 0.10 (SCRUM-72) CI, 4.3 (SCRUM-35) passager, 4.4 (SCRUM-36) conducteur et 3.10 (SCRUM-74) tests unitaires avec couverture
-  - Baptiste : 3.8 (SCRUM-31) WebSocket sécurisé, 3.9 (SCRUM-73) tests des règles 5 et 7, puis 4.5 (SCRUM-37) messages et 4.6 (SCRUM-38) notes
-  - Nazim : 5.3 (SCRUM-75) docs, relecture et déblocage de Hela et Baptiste
-- **Demain (mercredi 02/12), Etienne** : 3.11 (SCRUM-32) points ouverts admin, 4.7 (SCRUM-39) écrans admin, 5.2 (SCRUM-41) scénario de démo
-- **SCRUM-31 (3.8) et SCRUM-73 (3.9)** : WebSocket sécurisé par JWT et contrôles d’accès à la discussion. Tests REST des règles 5 (discussion privée) et 7 (notes après un trajet terminé).
-- **SCRUM-74 (3.10, Hela)** : 31 tests unitaires pour les réservations, trajets et notes. Le rapport JaCoCo du back est généré par `./mvnw verify`.
-- **SCRUM-37 (4.5)** : discussions accessibles depuis le bandeau, historique chargé via le client Angular généré, abonnement et envoi en direct par STOMP.
-- **SCRUM-38 (4.6)** : formulaires de notes pour les trajets terminés. La moyenne et le nombre de notes figurent sur le détail du trajet et le profil.
+- **Plan de fin de projet** : `docs/plan-fin-projet.md` donne la répartition, l'ordre et les tickets Jira de chacun. Défense le vendredi 04/12/2026
+- **Exigences du prof : remplies** (voir la section « Exigences du prof » du README). (1) API exposée en OpenAPI (0.6, Nazim) et exportée dans `openapi/openapi.json` (0.7, Nazim). (2) Client TypeScript généré par ng-openapi-gen avant chaque build et chaque test du front (0.8, Hela), utilisé par tout le front (0.9, Hela). (3) CI back puis front : elle échoue si `openapi/openapi.json` n'est plus à jour ou si le front ne compile plus avec le client généré (0.10, Hela)
+- **Livré le mardi 01/12/2026** :
+  - Nazim : 0.6 Swagger, 0.7 export de `openapi.json`, 5.1 Docker Compose complet (`docker compose up -d --build`, http://localhost:8000)
+  - Hela : 0.8 client TypeScript généré, 0.9 authentification branchée sur le client, 0.10 CI back puis front, 4.3 écrans passager (recherche, carte, détail, réservations), 4.4 écrans conducteur, 3.10 tests unitaires des services + JaCoCo
+  - Baptiste : 3.8 sécurité WebSocket (jeton STOMP, accès au trajet vérifié à l'abonnement et à l'envoi), 3.9 tests des règles 5 et 7, 4.5 écran messages en direct, 4.6 écrans de notes
+- **Reste, mercredi 02/12, Etienne** : 3.11 (SCRUM-32) trancher les points ouverts admin, 4.7 (SCRUM-39) écrans admin, 5.2 (SCRUM-41) scénario de démo. Les autres corrigent les bugs trouvés en recette
+- **Jeudi 03/12** : gel du code à 20h (ensuite, uniquement des corrections de bugs), puis répétition de la démo à 4 sur une installation propre (`git clone` puis `docker compose up -d --build`)
+- **Limites connues** : `docs/limites.md` (à connaître pour les questions du jury)
 - **À trancher (admin, 3.11)** : masquer un trajet (aucun champ prévu, l'écran admin « Trajets » est en lecture seule), note interne sur un signalement (pas de colonne `admin_note`), signaler une note abusive (`RATING`), et que faire des trajets / réservations à venir d'un compte suspendu (rien n'est annulé automatiquement aujourd'hui)
-- **Points bloquants** : aucun. Sans Java 21 installé, les tests se lancent dans un conteneur (voir « Lancer les tests sans Java 21 » plus bas)
+- **Points bloquants** : aucun
 
 ## Phase 0 : socle technique
 
@@ -129,4 +125,4 @@ MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock
 |-----|-------|------|-----|-------|
 | 5.1 | Docker Compose complet (front + back + base en une commande) | [x] | Nazim | SCRUM-40. `docker compose up -d --build` puis http://localhost:8000 (`POOLUP_PORT`). `backend/Dockerfile` : build avec le wrapper Maven (tests sautés, ils tournent en CI), exécution sur `eclipse-temurin:21-jre-alpine`, utilisateur non root. `frontend/Dockerfile` : contexte = racine du dépôt (accès à `openapi/openapi.json` pour la génération du client en prebuild, voir `.dockerignore`), build Angular puis nginx (`frontend/nginx.conf`) qui sert le front, renvoie les routes Angular vers `index.html` et relaie `/api/`, `/ws` (en-têtes `Upgrade` / `Connection` pour le WebSocket) et Swagger vers le back, non exposé. Ordre garanti par les healthchecks : base prête, puis back prêt (`/v3/api-docs`), puis front. Back en profil `demo`. Réglages dans `.env` (modèle versionné `.env.example`, `.env` ignoré) : `POSTGRES_*`, `JWT_SECRET` (transmis seulement s'il est défini, sinon clé de développement), `POOLUP_PORT`. `docker compose up -d db` fonctionne toujours seul. Vérifié le 01/12/2026 : 3 conteneurs `healthy`/démarrés, page 200, `/api/cities` 401 sans jeton, `/v3/api-docs` 200, login démo OK, montée WebSocket `/ws/websocket` 101 à travers nginx |
 | 5.2 | Données de démo chargées, scénario de démo répété | [ ] | Etienne | SCRUM-41, mercredi 02/12. Répétition à 4 le jeudi 03/12 sur une installation propre (`git clone` puis `docker compose up -d --build`) |
-| 5.3 | Documentation à jour (`docs/`, README, points ouverts tranchés) | [~] | Nazim | SCRUM-75 : `avancement.md` aligné sur le plan du 01/12 au soir ; README : section « Lancer le projet » complétée avec 5.1. Reste : rôles de l'équipe dans le README, points ouverts tranchés |
+| 5.3 | Documentation à jour (`docs/`, README, points ouverts tranchés) | [~] | Nazim | SCRUM-75 et SCRUM-42 (01/12/2026) : `avancement.md` à jour des livraisons du 01/12 ; README : commandes (Docker Compose, développement, tests, Swagger, comptes de démo) et section « Exigences du prof » ; `docs/limites.md` (limites connues). Reste : y reporter les décisions de 3.11 (Etienne, mercredi) et les rôles de l'équipe dans le README |

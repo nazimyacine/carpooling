@@ -51,8 +51,8 @@ Un seul compte pour tout le monde : à la connexion, on choisit le mode **passag
 
 ```
 backend/             application Spring Boot (API REST + WebSocket)
-frontend/            application Angular
-docs/                documents de conception et maquettes
+frontend/            application Angular (client d'API généré dans src/app/api, non versionné)
+docs/                conception, maquettes, avancement, plan de fin de projet, limites connues
 openapi/openapi.json spec OpenAPI de l'API, réécrite par "cd backend && ./mvnw verify" : ne pas modifier à la main
 docker-compose.yml   lancement de l'ensemble en une commande
 ```
@@ -92,7 +92,7 @@ Back sur http://localhost:8080 (le profil `demo` charge les données de démo).
 cd frontend && npm ci && npm start
 ```
 
-Front sur http://localhost:4200, qui relaie `/api/` vers le back lancé sur le port 8080.
+Front sur http://localhost:4200, qui relaie `/api/` et `/ws` vers le back lancé sur le port 8080. `npm start`, `npm run build` et `npm test` régénèrent d'abord le client d'API depuis `openapi/openapi.json` (`npm run generate:api`).
 
 ### Lancer les tests
 
@@ -101,7 +101,7 @@ cd backend && ./mvnw verify                 # Docker doit tourner (Testcontainer
 cd frontend && npm test -- --watch=false
 ```
 
-`./mvnw verify` réécrit aussi `openapi/openapi.json` : le commiter avec le code quand l'API change.
+`./mvnw verify` lance les tests unitaires et d'intégration (vrai PostgreSQL), produit le rapport de couverture JaCoCo (`backend/target/site/jacoco/index.html`) et réécrit `openapi/openapi.json` : le commiter avec le code quand l'API change.
 
 ### Documentation de l'API
 
@@ -109,7 +109,22 @@ Swagger UI : http://localhost:8080/swagger-ui.html (back lancé seul) ou http://
 
 ### Comptes de démo
 
-Mot de passe `demo1234` pour tous : `admin@demo.poolup.fr` (administrateur), `karim@demo.poolup.fr` (conducteur), `lea@demo.poolup.fr` (passagère). Liste complète dans `docs/avancement.md`.
+Chargés par le profil `demo` (activé dans Docker Compose), mot de passe `demo1234` pour tous :
+
+| Compte | Rôle dans la démo |
+|---|---|
+| `admin@demo.poolup.fr` | administrateur |
+| `karim@demo.poolup.fr` | conducteur (La Défense -> Lille le lendemain du chargement, avec Léa comme passagère et une discussion en cours ; trajet terminé Paris -> Reims où il peut encore noter Hugo) |
+| `lea@demo.poolup.fr` | passagère (réservation sur le trajet La Défense -> Lille de Karim) |
+| `ines@`, `hugo@`, `sofia@`, `camille@` | autres conducteurs |
+| `theo@`, `paul@`, `max@` | autres passagers |
+| `nina@demo.poolup.fr` | compte suspendu (connexion refusée) |
+
+## Exigences du prof : comment elles sont remplies
+
+1. **Toute l'API REST est exposée en OpenAPI.** springdoc génère la spec depuis le code : chaque contrôleur et chaque endpoint sont décrits (résumé, `operationId`, codes de réponse, erreurs au format `ProblemDetail`, sécurité par jeton). Elle est servie sur `/v3/api-docs` avec Swagger UI, et exportée dans `openapi/openapi.json` à chaque `./mvnw verify` (test `OpenApiSpecExportTests`). Le test `OpenApiDocsIntegrationTests` vérifie que chaque endpoint y figure.
+2. **Le front utilise un client TypeScript généré, pas écrit à la main.** ng-openapi-gen (`frontend/ng-openapi-gen.json`) génère les interfaces et les services Angular depuis `openapi/openapi.json`, dans `frontend/src/app/api` (non versionné), avant chaque `npm start`, `npm run build` et `npm test`. Tous les appels à l'API passent par ce client.
+3. **Back et front restent synchronisés à la compilation.** La CI (`.github/workflows/backend-ci.yml`) lance `./mvnw verify`, puis échoue si `openapi/openapi.json` diffère de la version commitée (`git diff --exit-code`) ; ensuite seulement, elle génère le client, compile et teste le front (`frontend-ci.yml`). Un changement d'API non reporté dans la spec, ou qui casse un appel du front, fait échouer la CI.
 
 ## Documentation
 
