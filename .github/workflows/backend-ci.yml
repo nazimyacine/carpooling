@@ -33,6 +33,10 @@ jobs:
       - name: Build and run tests
         run: ./mvnw --batch-mode --no-transfer-progress verify
 
+      - name: Verify the committed OpenAPI spec
+        working-directory: .
+        run: git diff --exit-code openapi/openapi.json
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -40,3 +44,7 @@ jobs:
           name: backend-test-reports
           path: backend/target/surefire-reports/
           if-no-files-found: ignore
+
+  frontend:
+    needs: verify
+    uses: ./.github/workflows/frontend-ci.yml
