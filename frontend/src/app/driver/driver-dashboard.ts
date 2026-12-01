@@ -5,10 +5,11 @@ import { finalize } from 'rxjs';
 import type { TripResponse } from '../api/models';
 import { TrajetsService } from '../api/services/trajets.service';
 import { apiError, departureLabel, editableTrip, priceLabel, tripLabel } from '../core/trip-display';
+import { RatePassengers } from '../ratings/rate-passengers';
 
 @Component({
   selector: 'app-driver-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, RatePassengers],
   templateUrl: './driver-dashboard.html'
 })
 export class DriverDashboard {

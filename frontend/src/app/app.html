@@ -10,7 +10,7 @@
       </nav>
       <a routerLink="/messages">Messages</a>
     }
-    <span class="account">{{ user.firstName }}</span>
+    <a class="account" routerLink="/profil" aria-label="Mon profil">{{ user.firstName }}</a>
     <button class="logout" type="button" (click)="logout()">Déconnexion</button>
   }
 </header>

@@ -18,6 +18,7 @@ Colonne « Qui » : prénom de la personne qui a pris l'étape, pour que deux pe
 - **Demain (mercredi 02/12), Etienne** : 3.11 (SCRUM-32) points ouverts admin, 4.7 (SCRUM-39) écrans admin, 5.2 (SCRUM-41) scénario de démo
 - **SCRUM-31 (3.8) et SCRUM-73 (3.9)** : WebSocket sécurisé par JWT et contrôles d’accès à la discussion. Tests REST des règles 5 (discussion privée) et 7 (notes après un trajet terminé).
 - **SCRUM-37 (4.5)** : discussions accessibles depuis le bandeau, historique chargé via le client Angular généré, abonnement et envoi en direct par STOMP.
+- **SCRUM-38 (4.6)** : formulaires de notes pour les trajets terminés. La moyenne et le nombre de notes figurent sur le détail du trajet et le profil.
 - **À trancher (admin, 3.11)** : masquer un trajet (aucun champ prévu, l'écran admin « Trajets » est en lecture seule), note interne sur un signalement (pas de colonne `admin_note`), signaler une note abusive (`RATING`), et que faire des trajets / réservations à venir d'un compte suspendu (rien n'est annulé automatiquement aujourd'hui)
 - **Points bloquants** : aucun. Sans Java 21 installé, les tests se lancent dans un conteneur (voir « Lancer les tests sans Java 21 » plus bas)
 
@@ -118,7 +119,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock
 | 4.3 | Passager : recherche + carte Leaflet, détail du trajet, mes réservations | [x] | Hela | SCRUM-35. Recherche par villes et date, carte OpenStreetMap, détail avec la note du conducteur, réservation et actualisation des places en cas de 409. Historique classé et annulation. Tous les appels REST passent par le client généré. Build et 24 tests verts, dont un par écran |
 | 4.4 | Conducteur : tableau de bord, publier / modifier / annuler un trajet | [x] | Hela | SCRUM-36. Tableau de bord par statut, formulaire validé avec aperçu cartographique, erreurs métier affichées et annulation confirmée. Bouton de notation visible sur les trajets terminés, à brancher par Baptiste. Build et 27 tests verts en local |
 | 4.5 | Messages (client STOMP) | [x] | Baptiste | SCRUM-37. `/messages` liste les trajets conduits et les réservations confirmées. `/messages/:tripId` vérifie l’accès via l’historique REST, puis ouvre STOMP sur `/ws` avec le JWT. Tests Angular de la liste des discussions, de l’historique et du direct, et du refus d’accès. |
-| 4.6 | Notes (formulaires passager et conducteur, moyenne affichée) | [~] | Baptiste | SCRUM-38. `GET /api/trips/{tripId}/rating-candidates` donne au conducteur d’un trajet terminé les passagers confirmés qu’il peut encore noter. Route documentée et testée. |
+| 4.6 | Notes (formulaires passager et conducteur, moyenne affichée) | [x] | Baptiste | SCRUM-38. `GET /api/trips/{tripId}/rating-candidates` donne au conducteur d’un trajet terminé les passagers confirmés qu’il peut encore noter. Dans « Mes réservations », le passager confirmé peut noter le conducteur d’un trajet terminé. Moyenne et nombre d’avis sur le détail du trajet et dans « Mon profil ». Tests Angular des deux parcours de notation et du profil. |
 | 4.7 | Admin : signalements, utilisateurs, trajets | [ ] | Etienne | SCRUM-39, mercredi 02/12, après 3.11 |
 
 ## Phase 5 : livraison

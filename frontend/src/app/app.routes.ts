@@ -4,6 +4,7 @@ import { authGuard, adminGuard } from './core/auth.guards';
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./auth/auth-page').then(m => m.AuthPage) },
   { path: 'register', loadComponent: () => import('./auth/auth-page').then(m => m.AuthPage), data: { register: true } },
+  { path: 'profil', canActivate: [authGuard], loadComponent: () => import('./ratings/rating-profile').then(m => m.RatingProfile) },
   {
     path: 'messages',
     canActivate: [authGuard],

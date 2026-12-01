@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import type { BookingResponse } from '../api/models';
 import { ReservationsService } from '../api/services/reservations.service';
 import { apiError, departureLabel, driverLabel, futureDeparture, tripLabel } from '../core/trip-display';
+import { RateDriver } from '../ratings/rate-driver';
 
 function cancelled(booking: BookingResponse): boolean {
   return booking.status === 'CANCELLED' || booking.trip?.status === 'CANCELLED';
@@ -16,7 +17,7 @@ function upcoming(booking: BookingResponse): boolean {
 
 @Component({
   selector: 'app-my-bookings',
-  imports: [RouterLink],
+  imports: [RouterLink, RateDriver],
   templateUrl: './my-bookings.html'
 })
 export class MyBookings {

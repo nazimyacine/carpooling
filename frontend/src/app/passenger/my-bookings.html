@@ -32,7 +32,13 @@
                   </button>
                 }
               } @else {
-                <strong>Passée</strong>
+                @let trip = booking.trip;
+                @let driver = trip?.driver;
+                <strong>{{ trip?.status === 'COMPLETED' ? 'Terminée' : 'Passée' }}</strong>
+                @if (booking.status === 'CONFIRMED' && trip && trip.status === 'COMPLETED'
+                  && trip.id != null && driver && driver.id != null) {
+                  <app-rate-driver [tripId]="trip.id" [driverId]="driver.id" [driverName]="driverLabel(driver)" />
+                }
               }
             </div>
           </li>

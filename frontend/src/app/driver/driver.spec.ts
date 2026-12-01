@@ -62,6 +62,9 @@ describe('Espace conducteur', () => {
       { ...trip, id: 11, status: 'COMPLETED', departureAt: '2000-01-01T10:00:00Z' }
     ]);
     harness.detectChanges();
+    http.expectOne('/api/trips/11/rating-candidates').flush([{ userId: 35, firstName: 'Léa', lastNameInitial: 'D' }]);
+    http.expectNone('/api/trips/10/rating-candidates');
+    harness.detectChanges();
 
     const root = harness.routeNativeElement!;
     expect(root.textContent).toContain('Places restantes : 1 sur 3');
@@ -69,7 +72,7 @@ describe('Espace conducteur', () => {
     expect(groups[0].textContent).toContain('Ouvert');
     expect(groups[1].textContent).toContain('Terminé');
     expect(groups[1].querySelector('button')?.textContent).toContain('Noter les passagers');
-    expect(groups[1].querySelector('button')?.disabled).toBe(true);
+    expect(groups[1].querySelector('button')?.disabled).toBe(false);
     groups[0].querySelector('button')?.click();
     harness.detectChanges();
     http.expectNone('/api/trips/10/cancel');
@@ -82,6 +85,38 @@ describe('Espace conducteur', () => {
     harness.detectChanges();
     expect(groups[0].textContent).toContain('Aucun trajet à venir');
     expect(groups[2].querySelector('strong')?.textContent).toContain('Annulé');
+  });
+
+  it('permet au conducteur de noter un passager proposé et retire son action après succès', async () => {
+    const harness = await RouterTestingHarness.create('/driver');
+    http.expectOne('/api/trips/mine').flush([
+      { ...trip, status: 'COMPLETED', departureAt: '2000-01-01T10:00:00Z' },
+    ]);
+    harness.detectChanges();
+    http.expectOne('/api/trips/10/rating-candidates').flush([{ userId: 35, firstName: 'Léa', lastNameInitial: 'D' }]);
+    harness.detectChanges();
+
+    const root = harness.routeNativeElement!;
+    const action = root.querySelector('app-rate-passengers')!;
+    action.querySelector('button')!.click();
+    harness.detectChanges();
+    action.querySelector<HTMLButtonElement>('.candidates button')!.click();
+    harness.detectChanges();
+    const score = action.querySelector('select')!;
+    score.selectedIndex = 4;
+    score.dispatchEvent(new Event('change'));
+    const comment = action.querySelector('textarea')!;
+    comment.value = 'Merci pour le trajet.';
+    comment.dispatchEvent(new Event('input'));
+    action.querySelector('form')?.dispatchEvent(new Event('submit'));
+
+    const request = http.expectOne('/api/trips/10/ratings');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ ratedUserId: 35, score: 4, comment: 'Merci pour le trajet.' });
+    request.flush({ id: 1, raterId: 20, ratedId: 35, score: 4 });
+    harness.detectChanges();
+    expect(action.textContent).toContain('Note enregistrée.');
+    expect(action.textContent).not.toContain('Noter les passagers');
   });
 
   it('bloque une publication invalide puis envoie un trajet valide au serveur', async () => {

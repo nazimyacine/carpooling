@@ -27,8 +27,8 @@
                       <a [routerLink]="['/driver/trajets', trip.id, 'modifier']">Modifier</a>
                       <button type="button" class="secondary" [disabled]="busy()" (click)="confirming.set(trip.id)">Annuler le trajet</button>
                     </div>
-                  } @else if (trip.status === 'COMPLETED') {
-                    <button type="button" class="secondary" disabled>Noter les passagers</button>
+                  } @else if (trip.id != null && trip.status === 'COMPLETED' && (trip.seatsBooked ?? 0) > 0) {
+                    <app-rate-passengers [tripId]="trip.id" />
                   }
                 </div>
               </div>

@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideApiConfiguration } from '../api/api-configuration';
 import type { TripResponse } from '../api/models';
+import { AuthService } from '../core/auth.service';
+import { RatingProfile } from '../ratings/rating-profile';
 import { MyBookings } from './my-bookings';
 import { TripDetail } from './trip-detail';
 import { TripMap } from '../core/trip-map';
@@ -42,7 +44,8 @@ describe('Espace passager', () => {
         provideRouter([
           { path: 'passenger', component: TripSearch },
           { path: 'passenger/trajets/:id', component: TripDetail },
-          { path: 'passenger/reservations', component: MyBookings }
+          { path: 'passenger/reservations', component: MyBookings },
+          { path: 'profil', component: RatingProfile }
         ])
       ]
     });
@@ -53,6 +56,52 @@ describe('Espace passager', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('affiche la moyenne et le nombre de notes sur le profil', async () => {
+    TestBed.inject(AuthService).user.set({ id: 21, firstName: 'Léa' });
+    const harness = await RouterTestingHarness.create('/profil');
+    http.expectOne('/api/users/21/ratings').flush({ averageScore: 4.5, totalRatings: 2 });
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.textContent).toContain('4.5 / 5 (2 avis)');
+  });
+
+  it('propose une note uniquement pour un conducteur pas encore noté et enregistre la note', async () => {
+    TestBed.inject(AuthService).user.set({ id: 21 });
+    const harness = await RouterTestingHarness.create('/passenger/reservations');
+    const completed = { ...trip, departureAt: '2000-01-01T10:00:00Z', status: 'COMPLETED' };
+    http.expectOne('/api/bookings/mine').flush([
+      { id: 1, status: 'CONFIRMED', trip: completed },
+      { id: 2, status: 'CONFIRMED', trip: { ...completed, id: 11 } },
+      { id: 3, status: 'CANCELLED', trip: { ...completed, id: 12 } },
+      { id: 4, status: 'CONFIRMED', trip: { ...trip, id: 13 } },
+    ]);
+    harness.detectChanges();
+    http.expectOne('/api/trips/10/ratings').flush([]);
+    http.expectOne('/api/trips/11/ratings').flush([{ raterId: 21, ratedId: 20 }]);
+    http.expectNone('/api/trips/12/ratings');
+    http.expectNone('/api/trips/13/ratings');
+    harness.detectChanges();
+
+    const root = harness.routeNativeElement!;
+    const buttons = Array.from(root.querySelectorAll('button'))
+      .filter(button => button.textContent?.includes('Noter le conducteur'));
+    expect(buttons).toHaveLength(1);
+    buttons[0].click();
+    harness.detectChanges();
+
+    const score = root.querySelector('select')!;
+    score.selectedIndex = 5;
+    score.dispatchEvent(new Event('change'));
+    root.querySelector('app-rating-form form')?.dispatchEvent(new Event('submit'));
+    const request = http.expectOne('/api/trips/10/ratings');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(expect.objectContaining({ ratedUserId: 20, score: 5 }));
+    request.flush({ id: 1, raterId: 21, ratedId: 20, score: 5 });
+    harness.detectChanges();
+    expect(root.textContent).toContain('Note enregistrée.');
+    expect(root.textContent).not.toContain('Noter le conducteur');
+  });
 
   it('charges les villes et transmet les trois filtres à la recherche, puis affiche liste et carte', async () => {
     const harness = await RouterTestingHarness.create('/passenger');
