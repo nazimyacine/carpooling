@@ -132,7 +132,7 @@ Une tâche est terminée quand : le code compile, les tests passent en local pui
 
 ## Façon de travailler (consignes pour Claude)
 
-- **Au début de chaque session**, faire `git pull`, lire `docs/avancement.md` (où en est le projet, qui fait quoi, prochaine étape), puis lire le code existant des modules concernés (voir « Travail en équipe et Git »). Ne rien écrire avant.
+- **Au début de chaque session**, faire `git pull`, lire `docs/plan-fin-projet.md` (répartition, ordre des étapes, tickets Jira de chacun), puis `docs/avancement.md`, puis le code existant des modules concernés. Si l'utilisateur n'a pas dit qui il est (Nazim, Hela, Baptiste ou Etienne), le lui demander. Ne travailler que sur ses tickets, dans l'ordre du plan. Si un ticket dépend d'un travail qui n'est pas encore sur `main` (spec OpenAPI, client généré), le signaler au lieu de le contourner. Ne rien écrire avant.
 - **À la fin de chaque étape**, mettre à jour `docs/avancement.md` (état, qui, notes, section « Où on en est ») dans le même commit que le travail.
 - **Avant de coder**, demander les fichiers et informations nécessaires plutôt que de coder sur des hypothèses. Rassembler le contexte d'abord, coder une seule fois.
 - **Avancer par petites étapes**, avec un commit à chaque étape. Ne pas tout livrer d'un bloc.
