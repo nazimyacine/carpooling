@@ -1,3 +1,4 @@
+import { provideApiConfiguration } from './api/api-configuration';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
@@ -7,7 +8,7 @@ import { AuthService } from './core/auth.service';
 describe('Application shell', () => {
   beforeEach(() => {
     sessionStorage.clear(); localStorage.clear();
-    TestBed.configureTestingModule({ imports: [App], providers: [provideHttpClient(), provideRouter([])] });
+    TestBed.configureTestingModule({ imports: [App], providers: [provideApiConfiguration(''), provideHttpClient(), provideRouter([])] });
   });
   it('shows the brand without account controls when signed out', () => {
     const fixture = TestBed.createComponent(App); fixture.detectChanges();
@@ -18,7 +19,7 @@ describe('Application shell', () => {
     const fixture = TestBed.createComponent(App);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const auth = TestBed.inject(AuthService);
-    auth.user.set({ id: 1, email: 'lea@test.fr', firstName: 'Léa', lastName: 'M', carModel: null, role: 'USER' });
+    auth.user.set({ id: 1, email: 'lea@test.fr', firstName: 'Léa', lastName: 'M', role: 'USER' });
     fixture.detectChanges();
     fixture.componentInstance.switchMode('driver');
     expect(localStorage.getItem('poolup.mode')).toBe('driver');

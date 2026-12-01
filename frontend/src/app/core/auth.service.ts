@@ -1,27 +1,23 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, of, tap } from 'rxjs';
+import type { AuthResponse, RegisterRequest, UserResponse } from '../api/models';
+import { AuthentificationService } from '../api/services/authentification.service';
 
 export type TravelMode = 'passenger' | 'driver';
-export interface User {
-  id: number; email: string; firstName: string; lastName: string;
-  carModel: string | null; role: 'USER' | 'ADMIN';
-}
-export interface AuthResponse { token: string; expiresAt: string; user: User }
-export interface RegisterRequest { email: string; password: string; firstName: string; lastName: string }
+type Session = Required<AuthResponse>;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(AuthentificationService);
   private readonly sessionKey = 'poolup.session';
-  readonly user = signal<User | null>(null);
+  readonly user = signal<UserResponse | null>(null);
   readonly mode = signal<TravelMode>(localStorage.getItem('poolup.mode') === 'driver' ? 'driver' : 'passenger');
-  private session: AuthResponse | null = this.restore();
+  private session: Session | null = this.restore();
 
-  private restore(): AuthResponse | null {
+  private restore(): Session | null {
     try {
-      const saved: AuthResponse = JSON.parse(sessionStorage.getItem(this.sessionKey) ?? 'null');
-      if (saved && typeof saved.token === 'string' && Date.parse(saved.expiresAt) > Date.now()) {
+      const saved: AuthResponse | null = JSON.parse(sessionStorage.getItem(this.sessionKey) ?? 'null');
+      if (saved && this.isSession(saved)) {
         return saved;
       }
     } catch { /* Invalid browser data is treated as a signed-out session. */ }
@@ -35,23 +31,30 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>('/api/auth/login', { email, password }).pipe(tap(response => this.save(response)));
+    return this.api.login({ body: { email, password } }).pipe(tap(response => this.save(response)));
   }
 
   register(request: RegisterRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>('/api/auth/register', request).pipe(tap(response => this.save(response)));
+    return this.api.register({ body: request }).pipe(tap(response => this.save(response)));
   }
 
   private save(response: AuthResponse): void {
+    if (!this.isSession(response)) throw new Error('Réponse de connexion invalide.');
     this.session = response;
     sessionStorage.setItem(this.sessionKey, JSON.stringify(response));
     this.user.set(response.user);
   }
 
+  private isSession(response: AuthResponse): response is Session {
+    return typeof response.token === 'string' && response.token.length > 0
+      && typeof response.expiresAt === 'string' && Date.parse(response.expiresAt) > Date.now()
+      && !!response.user;
+  }
+
   // Revalidate the account on protected navigation, including after a reload or suspension.
-  verify(): Observable<User | null> {
+  verify(): Observable<UserResponse | null> {
     if (!this.token()) return of(null);
-    return this.http.get<User>('/api/auth/me').pipe(tap(user => this.user.set(user)));
+    return this.api.getCurrentUser().pipe(tap(user => this.user.set(user)));
   }
 
   setMode(mode: TravelMode): void {
