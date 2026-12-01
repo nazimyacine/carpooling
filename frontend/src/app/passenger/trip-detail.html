@@ -1,0 +1,51 @@
+<a routerLink="/passenger" queryParamsHandling="preserve">← Retour aux résultats</a>
+@if (error()) { <p class="error-summary" role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">Chargement du trajet…</p> }
+@if (trip(); as trip) {
+  <h1>{{ tripLabel(trip) }}</h1>
+  <div class="workspace-split">
+    <div class="workspace-list">
+      <section class="workspace-card">
+        <h2>Départ</h2>
+        <p>{{ departureLabel(trip.departureAt) }} · Heure de Paris</p>
+        @if (trip.meetingPoint; as meetingPoint) { <p>Point de rendez-vous · {{ meetingPoint }}</p> }
+        <app-trip-map [trips]="[trip]" />
+      </section>
+      <section class="workspace-card">
+        <h2>{{ driverLabel(trip.driver) }}</h2>
+        <p>{{ trip.driver?.carModel || 'Voiture non renseignée' }}</p>
+        @if (rating(); as rating) {
+          <p>Note moyenne ·
+            @if (rating.averageScore != null) {
+              {{ rating.averageScore }} / 5 ({{ rating.totalRatings ?? 0 }} avis)
+            } @else { Aucun avis }
+          </p>
+        } @else if (ratingUnavailable()) { <p>Note moyenne indisponible.</p> }
+        @if (trip.description; as description) { <p>{{ description }}</p> }
+      </section>
+    </div>
+    <section class="workspace-card booking-card">
+      <h2>Réserver</h2>
+      <p><strong>{{ priceLabel(trip.pricePerSeat) }}</strong> par place</p>
+      <p>Places restantes · {{ trip.seatsAvailable ?? '—' }} sur {{ trip.seatsTotal ?? '—' }}</p>
+      @if (bookingError()) { <p class="error-summary" role="alert">{{ bookingError() }}</p> }
+      @if (bookingConfirmed()) {
+        <p class="notice" role="status">Votre réservation est confirmée.</p>
+        <a routerLink="/passenger/reservations">Voir mes réservations</a>
+      } @else if (canBook(trip)) {
+        <form [formGroup]="form" (ngSubmit)="reserve()">
+          <label for="booking-seats">Nombre de places</label>
+          <input id="booking-seats" type="number" min="1" [max]="trip.seatsAvailable ?? 1" step="1" formControlName="seats">
+          @if (trip.pricePerSeat != null && seats.value != null) {
+            <p>Total · {{ priceLabel(trip.pricePerSeat * seats.value) }}</p>
+          }
+          <button type="submit" class="primary" [disabled]="busy()">{{ busy() ? 'Réservation en cours…' : 'Réserver' }}</button>
+        </form>
+      } @else if (ownTrip()) {
+        <p>Vous conduisez ce trajet.</p>
+      } @else {
+        <p>{{ trip.status === 'FULL' ? 'Ce trajet est complet.' : 'Ce trajet ne peut plus être réservé.' }}</p>
+      }
+    </section>
+  </div>
+}

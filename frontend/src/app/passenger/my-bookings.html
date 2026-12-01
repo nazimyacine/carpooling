@@ -1,0 +1,44 @@
+<h1>Mes réservations</h1>
+@if (error()) { <p class="error-summary" role="alert">{{ error() }}</p> }
+@if (feedback()) { <p class="notice" role="status">{{ feedback() }}</p> }
+@if (loading()) {
+  <p role="status">Chargement de vos réservations…</p>
+} @else {
+  @for (group of groups(); track group.title) {
+    <section class="workspace-section">
+      <h2>{{ group.title }}</h2>
+      <ul class="workspace-list">
+        @for (booking of group.items; track booking.id) {
+          <li class="workspace-card result-card">
+            <div>
+              <h3>
+                @if (booking.trip?.id != null && upcoming(booking)) {
+                  <a [routerLink]="['/passenger/trajets', booking.trip?.id]">{{ tripLabel(booking.trip) }}</a>
+                } @else { {{ tripLabel(booking.trip) }} }
+              </h3>
+              <p>{{ departureLabel(booking.trip?.departureAt) }} · {{ driverLabel(booking.trip?.driver) }}</p>
+              <p>{{ booking.seats ?? '—' }} place(s)</p>
+            </div>
+            <div class="result-meta">
+              @if (booking.trip?.status === 'CANCELLED') {
+                <strong class="status-cancelled">Annulée par le conducteur</strong>
+              } @else if (booking.status === 'CANCELLED') {
+                <strong class="status-cancelled">Annulée</strong>
+              } @else if (upcoming(booking)) {
+                <strong>Confirmée</strong>
+                @if (booking.id != null) {
+                  <button type="button" class="secondary" [disabled]="cancelling() != null" (click)="cancel(booking)">
+                    {{ cancelling() === booking.id ? 'Annulation…' : 'Annuler' }}
+                  </button>
+                }
+              } @else {
+                <strong>Passée</strong>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (!group.items.length) { <p>{{ group.empty }}</p> }
+    </section>
+  }
+}
