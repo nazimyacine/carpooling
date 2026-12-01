@@ -59,35 +59,57 @@ docker-compose.yml   lancement de l'ensemble en une commande
 
 ## Lancer le projet
 
-> **À compléter** : le code n'existe pas encore. Cette section sera remplie au fur et à mesure.
-
 ### Prérequis
 
-_À compléter_ (versions de Java, Node.js, Docker)
+- Pour tout lancer : Docker (avec Docker Compose) uniquement.
+- Pour développer : Java 21, Node.js 24 et npm, Docker (base de données et tests d'intégration).
 
 ### Tout lancer avec Docker Compose
 
-_À compléter_
+```bash
+cp .env.example .env        # puis adapter JWT_SECRET et POSTGRES_PASSWORD
+docker compose up -d --build
+```
+
+Ouvrir http://localhost:8000 (port modifiable par `POOLUP_PORT` dans `.env`). Trois conteneurs démarrent dans l'ordre : la base (`db`), le back (`backend`, une fois la base prête, avec les données de démo) et le front (`frontend`, une fois le back prêt). Le front (nginx) sert l'application et relaie `/api/`, `/ws` (WebSocket du chat) et Swagger vers le back, qui n'est pas exposé directement.
+
+- Sans `.env`, les valeurs de développement s'appliquent (à ne jamais utiliser en production).
+- Le mot de passe de la base n'est lu qu'à la création du volume : pour le changer ensuite, repartir d'une base vide avec `docker compose down -v` (efface **toutes** les données locales).
+- Arrêter : `docker compose down`. État des conteneurs : `docker compose ps`.
 
 ### Lancer le back seul
 
-_À compléter_
+```bash
+docker compose up -d db                                         # base seule, port 5432
+cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
+```
+
+Back sur http://localhost:8080 (le profil `demo` charge les données de démo).
 
 ### Lancer le front seul
 
-_À compléter_
+```bash
+cd frontend && npm ci && npm start
+```
+
+Front sur http://localhost:4200, qui relaie `/api/` vers le back lancé sur le port 8080.
 
 ### Lancer les tests
 
-_À compléter_ (Docker doit tourner pour les tests d'intégration)
+```bash
+cd backend && ./mvnw verify                 # Docker doit tourner (Testcontainers)
+cd frontend && npm test -- --watch=false
+```
+
+`./mvnw verify` réécrit aussi `openapi/openapi.json` : le commiter avec le code quand l'API change.
 
 ### Documentation de l'API
 
-_À compléter_ : Swagger sera accessible sur http://localhost:8080/swagger-ui.html une fois le back lancé.
+Swagger UI : http://localhost:8080/swagger-ui.html (back lancé seul) ou http://localhost:8000/swagger-ui/index.html (Docker Compose). Spec brute : `/v3/api-docs`, et copie versionnée dans `openapi/openapi.json`.
 
 ### Comptes de démo
 
-_À compléter_
+Mot de passe `demo1234` pour tous : `admin@demo.poolup.fr` (administrateur), `karim@demo.poolup.fr` (conducteur), `lea@demo.poolup.fr` (passagère). Liste complète dans `docs/avancement.md`.
 
 ## Documentation
 
