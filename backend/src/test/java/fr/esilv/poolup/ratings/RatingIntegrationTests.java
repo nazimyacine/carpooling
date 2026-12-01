@@ -3,17 +3,26 @@ package fr.esilv.poolup.ratings;
 import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import fr.esilv.poolup.TestcontainersConfiguration;
+import fr.esilv.poolup.TripTestData;
+import fr.esilv.poolup.TripTestData.Member;
+import fr.esilv.poolup.auth.JwtService;
+import fr.esilv.poolup.trips.TripStatus;
+import fr.esilv.poolup.users.UserRepository;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,6 +36,84 @@ class RatingIntegrationTests {
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private UserRepository users;
+    @Autowired
+    private JwtService jwtService;
+
+    private TripTestData data;
+    private Member driver;
+    private Member passenger;
+
+    @BeforeEach
+    void setUp() {
+        data = new TripTestData(jdbc, users, jwtService);
+        driver = data.member();
+        passenger = data.member();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = TripStatus.class, names = {"OPEN", "FULL", "CANCELLED"})
+    void ratingRequiresCompletedTrip(TripStatus tripStatus) throws Exception {
+        long tripId = data.trip(driver, tripStatus);
+        data.confirm(tripId, passenger);
+        rate(tripId, passenger, driver).andExpect(status().isConflict());
+    }
+
+    @Test
+    void ratingRequiresHavingTravelledTogether() throws Exception {
+        long tripId = completedTrip();
+        Member outsider = data.member();
+        Member otherPassenger = data.member();
+        data.confirm(tripId, otherPassenger);
+
+        rate(tripId, outsider, driver).andExpect(status().isForbidden());
+        rate(tripId, driver, outsider).andExpect(status().isForbidden());
+        rate(tripId, passenger, otherPassenger).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void cannotRateYourself() throws Exception {
+        rate(completedTrip(), passenger, passenger).andExpect(status().isConflict());
+    }
+
+    @Test
+    void cannotRateSamePersonTwiceForSameTrip() throws Exception {
+        long tripId = completedTrip();
+        rate(tripId, passenger, driver).andExpect(status().isCreated());
+        rate(tripId, passenger, driver).andExpect(status().isConflict());
+    }
+
+    @Test
+    void driverAndConfirmedPassengerCanRateEachOther() throws Exception {
+        long tripId = completedTrip();
+        rate(tripId, passenger, driver).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.raterId").value(passenger.id()))
+                .andExpect(jsonPath("$.ratedId").value(driver.id()));
+        rate(tripId, driver, passenger).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.raterId").value(driver.id()))
+                .andExpect(jsonPath("$.ratedId").value(passenger.id()));
+        mockMvc.perform(get("/api/users/{id}/ratings", driver.id())
+                        .header(HttpHeaders.AUTHORIZATION, passenger.authorization()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRatings").value(1))
+                .andExpect(jsonPath("$.averageScore").value(5.0));
+    }
+
+    private long completedTrip() {
+        long tripId = data.trip(driver, TripStatus.COMPLETED);
+        data.confirm(tripId, passenger);
+        return tripId;
+    }
+
+    private ResultActions rate(long tripId, Member rater, Member rated) throws Exception {
+        return mockMvc.perform(post("/api/trips/{tripId}/ratings", tripId)
+                .header(HttpHeaders.AUTHORIZATION, rater.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"score\":5,\"ratedUserId\":%d}".formatted(rated.id())));
+    }
 
     @Test
     void ratingCreationRequiresAuthentication() throws Exception {

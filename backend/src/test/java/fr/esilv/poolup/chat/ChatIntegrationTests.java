@@ -10,13 +10,20 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import fr.esilv.poolup.TestcontainersConfiguration;
+import fr.esilv.poolup.TripTestData;
+import fr.esilv.poolup.TripTestData.Member;
+import fr.esilv.poolup.auth.JwtService;
+import fr.esilv.poolup.trips.TripStatus;
+import fr.esilv.poolup.users.UserRepository;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -26,6 +33,53 @@ class ChatIntegrationTests {
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private UserRepository users;
+    @Autowired
+    private JwtService jwtService;
+
+    @Test
+    void nonParticipantCannotReadOrWriteDiscussion() throws Exception {
+        TripTestData data = new TripTestData(jdbc, users, jwtService);
+        long tripId = data.trip(data.member(), TripStatus.OPEN);
+        Member outsider = data.member();
+
+        list(tripId, outsider).andExpect(status().isForbidden());
+        send(tripId, outsider, "Bonjour").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void driverAndConfirmedPassengerCanReadAndWriteDiscussion() throws Exception {
+        TripTestData data = new TripTestData(jdbc, users, jwtService);
+        Member driver = data.member();
+        Member passenger = data.member();
+        long tripId = data.trip(driver, TripStatus.OPEN);
+        data.confirm(tripId, passenger);
+
+        send(tripId, driver, "Bonjour").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.senderId").value(driver.id()));
+        list(tripId, passenger).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].content").value("Bonjour"));
+        send(tripId, passenger, "Merci").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.senderId").value(passenger.id()));
+        list(tripId, driver).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].content").value("Merci"));
+    }
+
+    private ResultActions list(long tripId, Member member) throws Exception {
+        return mockMvc.perform(get("/api/trips/{tripId}/messages", tripId)
+                .header(HttpHeaders.AUTHORIZATION, member.authorization()));
+    }
+
+    private ResultActions send(long tripId, Member member, String content) throws Exception {
+        return mockMvc.perform(post("/api/trips/{tripId}/messages", tripId)
+                .header(HttpHeaders.AUTHORIZATION, member.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"%s\"}".formatted(content)));
+    }
 
     @Test
     void chatMessagesRequireAuthentication() throws Exception {
