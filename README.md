@@ -111,14 +111,16 @@ Swagger UI : http://localhost:8080/swagger-ui.html (back lancé seul) ou http://
 
 Chargés par le profil `demo` (activé dans Docker Compose), mot de passe `demo1234` pour tous :
 
-| Compte | Rôle dans la démo |
-|---|---|
-| `admin@demo.poolup.fr` | administrateur |
-| `karim@demo.poolup.fr` | conducteur (La Défense -> Lille le lendemain du chargement, avec Léa comme passagère et une discussion en cours ; trajet terminé Paris -> Reims où il peut encore noter Hugo) |
-| `lea@demo.poolup.fr` | passagère (réservation sur le trajet La Défense -> Lille de Karim) |
-| `ines@`, `hugo@`, `sofia@`, `camille@` | autres conducteurs |
-| `theo@`, `paul@`, `max@` | autres passagers |
-| `nina@demo.poolup.fr` | compte suspendu (connexion refusée) |
+| Compte | Nom | Rôle dans la démo |
+|---|---|---|
+| `admin@demo.poolup.fr` | Admin PoolUp | administrateur (signalements, comptes, trajets) |
+| `nazim@demo.poolup.fr` | Nazim Bougadoum | conducteur : La Défense -> Lille le lendemain du chargement avec Hela comme passagère et une discussion en cours (chat en direct), Lille -> La Défense, Paris -> Lyon ; trajet terminé Paris -> Reims où il peut encore noter Baptiste |
+| `hela@demo.poolup.fr` | Hela Mouakhar | passagère : La Défense -> Lille de Nazim, Nanterre -> Rouen ; trajet terminé Paris -> Reims (déjà noté) ; deux réservations annulées dans son historique |
+| `baptiste@demo.poolup.fr` | Baptiste Marseille | conducteur de Nanterre -> Lille et du trajet terminé La Défense -> Amiens ; passager du trajet terminé Paris -> Reims de Nazim |
+| `etienne@demo.poolup.fr` | Etienne Padelo | passager de trois trajets à venir, dont Lille -> La Défense de Nazim |
+| `ines@`, `sofia@`, `camille@` | | autres conducteurs |
+| `paul@`, `max@` | | autres passagers |
+| `nina@demo.poolup.fr` | | compte suspendu (connexion refusée) |
 
 ## Exigences du prof : comment elles sont remplies
 

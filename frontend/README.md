@@ -22,7 +22,7 @@ npm start
 
 Ouvrir http://localhost:4200. Le serveur Angular relaie `/api/**` vers http://localhost:8080 via `proxy.conf.json` : aucun réglage CORS n'est nécessaire pour ce parcours local. En production, le serveur web devra également relayer `/api/` au backend et servir `index.html` pour les routes Angular (phase 5.1).
 
-Comptes de démo : `lea@demo.poolup.fr` (passager), `karim@demo.poolup.fr` (conducteur), `admin@demo.poolup.fr` (administration), mot de passe `demo1234`.
+Comptes de démo : `hela@demo.poolup.fr` (passagère), `nazim@demo.poolup.fr` (conducteur), `admin@demo.poolup.fr` (administration), liste complète dans le README racine, mot de passe `demo1234`.
 
 ## Validation
 

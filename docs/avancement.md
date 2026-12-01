@@ -60,7 +60,7 @@ Cette vérification SQL est aussi exécutée automatiquement par `PoolupApplicat
 cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
-- Comptes : `admin@demo.poolup.fr` (ADMIN), `karim@`, `ines@`, `hugo@`, `sofia@`, `camille@` (conducteurs), `lea@`, `theo@`, `paul@`, `max@` (passagers), `nina@` (suspendue), tous en `@demo.poolup.fr`, mot de passe `demo1234`.
+- Comptes : `admin@demo.poolup.fr` (Admin PoolUp, ADMIN) ; les membres de l'équipe `nazim@` (conducteur), `hela@` (passagère), `baptiste@` (conducteur et passager), `etienne@` (passager) ; `ines@`, `sofia@`, `camille@` (conducteurs), `paul@`, `max@` (passagers), `nina@` (suspendue), tous en `@demo.poolup.fr`, mot de passe `demo1234`.
 - Le script est une migration Flyway **répétable** (`R__`) : elle passe après les scripts de schéma et est rejouée à chaque modification du fichier. Elle supprime d'abord les anciens comptes `@demo.poolup.fr` et tout ce qui leur est lié, puis recrée les données ; le reste de la base n'est pas touché.
 - Les dates sont calculées au moment du chargement : pour « rafraîchir » la démo (trajets à venir redevenus passés), modifier le script ou repartir d'une base vide (`docker compose down -v`, qui efface **toute** la base locale).
 - `application.properties` contient `spring.flyway.ignore-migration-patterns=*:future,repeatable:missing` pour que l'application démarre aussi sans le profil `demo` sur une base où la démo a été chargée.

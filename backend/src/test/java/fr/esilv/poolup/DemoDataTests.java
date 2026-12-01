@@ -121,6 +121,39 @@ class DemoDataTests {
     }
 
     @Test
+    void teamAccountsSupportTheDefenseScenario() {
+        // The four team members and the admin can sign in with the demo password
+        assertThat(jdbcTemplate.queryForList("""
+                SELECT first_name || ' ' || last_name || ' ' || role FROM users
+                WHERE email IN ('nazim@demo.poolup.fr', 'hela@demo.poolup.fr', 'baptiste@demo.poolup.fr',
+                                'etienne@demo.poolup.fr', 'admin@demo.poolup.fr')
+                  AND status = 'ACTIVE'
+                """, String.class)).containsExactlyInAnyOrder("Nazim Bougadoum USER", "Hela Mouakhar USER",
+                "Baptiste Marseille USER", "Etienne Padelo USER", "Admin PoolUp ADMIN");
+
+        // Live chat: Nazim drives an upcoming trip booked by Hela, whose discussion already has messages
+        assertThat(count("""
+                SELECT COUNT(*) FROM trips t
+                JOIN bookings b ON b.trip_id = t.id AND b.status = 'CONFIRMED'
+                WHERE t.driver_id = (SELECT id FROM users WHERE email = 'nazim@demo.poolup.fr')
+                  AND b.passenger_id = (SELECT id FROM users WHERE email = 'hela@demo.poolup.fr')
+                  AND t.status = 'OPEN' AND t.departure_at > CURRENT_TIMESTAMP
+                  AND EXISTS (SELECT 1 FROM messages m WHERE m.trip_id = t.id)
+                """)).isPositive();
+
+        // Ratings: on a completed trip driven by Nazim, Baptiste travelled with him and is not rated yet
+        assertThat(count("""
+                SELECT COUNT(*) FROM trips t
+                JOIN bookings b ON b.trip_id = t.id AND b.status = 'CONFIRMED'
+                WHERE t.driver_id = (SELECT id FROM users WHERE email = 'nazim@demo.poolup.fr')
+                  AND b.passenger_id = (SELECT id FROM users WHERE email = 'baptiste@demo.poolup.fr')
+                  AND t.status = 'COMPLETED'
+                  AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.trip_id = t.id
+                        AND r.rater_id = t.driver_id AND r.rated_id = b.passenger_id)
+                """)).isPositive();
+    }
+
+    @Test
     void reloadingTheScriptDoesNotDuplicateData() throws Exception {
         Map<String, Object> before = tableCounts();
         String sql = new ClassPathResource("db/demo/R__demo_data.sql").getContentAsString(StandardCharsets.UTF_8);

@@ -67,18 +67,18 @@ DELETE FROM trips WHERE id IN (SELECT id FROM demo_trip_ids);
 DELETE FROM users WHERE id IN (SELECT id FROM demo_user_ids);
 
 -- ---------------------------------------------------------------------------
--- 2. Users (people from the mockups)
+-- 2. Users (the four team members, the admin and people from the mockups)
 -- ---------------------------------------------------------------------------
 
 INSERT INTO users (email, password_hash, first_name, last_name, car_model, role, status, created_at) VALUES
-    ('admin@demo.poolup.fr',  '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Alice',   'Admin',    NULL,                'ADMIN', 'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '200 days'),
-    ('karim@demo.poolup.fr',  '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Karim',   'Benali',   'Peugeot 208 grise', 'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '180 days'),
+    ('admin@demo.poolup.fr',   '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Admin',    'PoolUp',     NULL,                'ADMIN', 'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '200 days'),
+    ('nazim@demo.poolup.fr',   '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Nazim',    'Bougadoum',  'Peugeot 208 grise', 'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '180 days'),
     ('ines@demo.poolup.fr',   '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Inès',    'Robert',   'Renault Clio',      'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '150 days'),
-    ('hugo@demo.poolup.fr',   '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Hugo',    'Lefèvre',  'Toyota Yaris',      'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '140 days'),
+    ('baptiste@demo.poolup.fr','$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Baptiste', 'Marseille',  'Toyota Yaris',      'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '140 days'),
     ('sofia@demo.poolup.fr',  '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Sofia',   'Durand',   'Citroën C3',        'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '120 days'),
     ('camille@demo.poolup.fr','$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Camille', 'Petit',    'Dacia Sandero',     'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '100 days'),
-    ('lea@demo.poolup.fr',    '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Léa',     'Martin',   NULL,                'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '90 days'),
-    ('theo@demo.poolup.fr',   '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Théo',    'Dubois',   NULL,                'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '80 days'),
+    ('hela@demo.poolup.fr',    '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Hela',     'Mouakhar',   NULL,                'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '90 days'),
+    ('etienne@demo.poolup.fr', '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Etienne',  'Padelo',     NULL,                'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '80 days'),
     ('paul@demo.poolup.fr',   '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Paul',    'Vincent',  NULL,                'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '60 days'),
     ('max@demo.poolup.fr',    '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Max',     'Thomas',   NULL,                'USER',  'ACTIVE',    CURRENT_TIMESTAMP - INTERVAL '40 days'),
     ('nina@demo.poolup.fr',   '$2a$10$HLuwrw6XL6cvsVc5u80Me.CMgZTJa9DHbUDawtX47MuE3AJ5hnQPi', 'Nina',    'Simon',    NULL,                'USER',  'SUSPENDED', CURRENT_TIMESTAMP - INTERVAL '30 days');
@@ -96,18 +96,18 @@ LANGUAGE sql STABLE AS $$ SELECT id FROM demo_trip WHERE label = trip_label $$;
 WITH new_trips (label, driver, departure, arrival, meeting_point, departure_at, seats_total, price, status, description) AS (
     VALUES
     -- Upcoming
-    ('defense-lille',  'karim',   'La Défense', 'Lille',      'Parvis, sortie 4 du métro',            pg_temp.demo_at(1, '08:15'),  3, 18.00, 'OPEN',
+    ('defense-lille',  'nazim',   'La Défense', 'Lille',      'Parvis, sortie 4 du métro',            pg_temp.demo_at(1, '08:15'),  3, 18.00, 'OPEN',
         'Un bagage cabine par personne. Je peux faire un arrêt à la sortie de Paris si besoin.'),
     ('paris-lille',    'ines',    'Paris',      'Lille',      'Gare du Nord, devant l''entrée principale', pg_temp.demo_at(1, '10:30'), 2, 16.00, 'OPEN', NULL),
-    ('nanterre-lille', 'hugo',    'Nanterre',   'Lille',      'Nanterre Université, sortie du RER A', pg_temp.demo_at(1, '14:00'),  3, 20.00, 'OPEN', NULL),
+    ('nanterre-lille', 'baptiste',    'Nanterre',   'Lille',      'Nanterre Université, sortie du RER A', pg_temp.demo_at(1, '14:00'),  3, 20.00, 'OPEN', NULL),
     ('defense-lille-evening', 'sofia', 'La Défense', 'Lille', 'Centre commercial, entrée principale', pg_temp.demo_at(1, '18:45'),  3, 16.00, 'OPEN', NULL),
-    ('lille-defense',  'karim',   'Lille',      'La Défense', 'Gare Lille Europe, dépose-minute',     pg_temp.demo_at(2, '17:00'),  3, 18.00, 'OPEN', NULL),
+    ('lille-defense',  'nazim',   'Lille',      'La Défense', 'Gare Lille Europe, dépose-minute',     pg_temp.demo_at(2, '17:00'),  3, 18.00, 'OPEN', NULL),
     ('nanterre-rouen', 'camille', 'Nanterre',   'Rouen',      'Nanterre Université, parking visiteurs', pg_temp.demo_at(7, '17:30'), 4, 14.00, 'OPEN', NULL),
-    ('paris-lyon',     'karim',   'Paris',      'Lyon',       'Porte d''Italie',                     pg_temp.demo_at(10, '07:00'), 4, 95.00, 'OPEN', NULL),
+    ('paris-lyon',     'nazim',   'Paris',      'Lyon',       'Porte d''Italie',                     pg_temp.demo_at(10, '07:00'), 4, 95.00, 'OPEN', NULL),
     -- Past
-    ('paris-reims',    'karim',   'Paris',      'Reims',      'Porte de Bagnolet',                   pg_temp.demo_at(-6, '09:00'), 3, 12.00, 'COMPLETED', NULL),
+    ('paris-reims',    'nazim',   'Paris',      'Reims',      'Porte de Bagnolet',                   pg_temp.demo_at(-6, '09:00'), 3, 12.00, 'COMPLETED', NULL),
     ('paris-orleans',  'ines',    'Paris',      'Orléans',    'Porte d''Orléans',                    pg_temp.demo_at(-9, '18:00'), 3, 10.00, 'CANCELLED', NULL),
-    ('defense-amiens', 'hugo',    'La Défense', 'Amiens',     'Parvis, sortie 4 du métro',           pg_temp.demo_at(-12, '10:00'), 3, 13.00, 'COMPLETED', NULL)
+    ('defense-amiens', 'baptiste',    'La Défense', 'Amiens',     'Parvis, sortie 4 du métro',           pg_temp.demo_at(-12, '10:00'), 3, 13.00, 'COMPLETED', NULL)
 ),
 inserted AS (
     INSERT INTO trips (driver_id, departure_city_id, arrival_city_id, meeting_point, departure_at,
@@ -134,21 +134,21 @@ SELECT pg_temp.demo_trip(trip), pg_temp.demo_user(passenger), seats, status,
        CURRENT_TIMESTAMP - booked_days_ago * INTERVAL '1 day',
        CASE WHEN status = 'CANCELLED' THEN CURRENT_TIMESTAMP - cancelled_days_ago * INTERVAL '1 day' END
 FROM (VALUES
-    ('defense-lille',          'lea',     1, 'CONFIRMED', 2,  NULL),
-    ('paris-lille',            'theo',    1, 'CONFIRMED', 3,  NULL),
+    ('defense-lille',          'hela',     1, 'CONFIRMED', 2,  NULL),
+    ('paris-lille',            'etienne',    1, 'CONFIRMED', 3,  NULL),
     ('defense-lille-evening',  'paul',    2, 'CONFIRMED', 4,  NULL),
-    ('defense-lille-evening',  'theo',    1, 'CONFIRMED', 2,  NULL),
-    ('lille-defense',          'theo',    2, 'CONFIRMED', 3,  NULL),
+    ('defense-lille-evening',  'etienne',    1, 'CONFIRMED', 2,  NULL),
+    ('lille-defense',          'etienne',    2, 'CONFIRMED', 3,  NULL),
     ('lille-defense',          'paul',    1, 'CONFIRMED', 1,  NULL),
-    ('nanterre-rouen',         'lea',     2, 'CONFIRMED', 3,  NULL),
+    ('nanterre-rouen',         'hela',     2, 'CONFIRMED', 3,  NULL),
     ('nanterre-rouen',         'paul',    1, 'CONFIRMED', 3,  NULL),
-    ('paris-reims',            'lea',     1, 'CONFIRMED', 10, NULL),
-    ('paris-reims',            'hugo',    1, 'CONFIRMED', 9,  NULL),
+    ('paris-reims',            'hela',     1, 'CONFIRMED', 10, NULL),
+    ('paris-reims',            'baptiste',    1, 'CONFIRMED', 9,  NULL),
     -- Trip cancelled by the driver: its bookings were cancelled with it (rule 6)
-    ('paris-orleans',          'lea',     1, 'CANCELLED', 12, 10),
+    ('paris-orleans',          'hela',     1, 'CANCELLED', 12, 10),
     ('defense-amiens',         'paul',    1, 'CONFIRMED', 15, NULL),
     -- Cancelled by the passenger before departure
-    ('defense-amiens',         'lea',     1, 'CANCELLED', 15, 14)
+    ('defense-amiens',         'hela',     1, 'CANCELLED', 15, 14)
 ) AS b (trip, passenger, seats, status, booked_days_ago, cancelled_days_ago);
 
 -- ---------------------------------------------------------------------------
@@ -172,13 +172,13 @@ INSERT INTO messages (trip_id, sender_id, content, sent_at)
 SELECT pg_temp.demo_trip(trip), pg_temp.demo_user(sender), content,
        CURRENT_TIMESTAMP - minutes_ago * INTERVAL '1 minute'
 FROM (VALUES
-    ('defense-lille',  'lea',   'Bonjour ! Je serai au point de rendez-vous dix minutes avant. J''ai juste un petit sac à dos.', 30),
-    ('defense-lille',  'karim', 'Parfait. Je serai garé devant la sortie 4, Peugeot 208 grise. Je vous écris en arrivant.', 22),
-    ('defense-lille',  'lea',   'Super, merci !', 20),
-    ('lille-defense',  'karim', 'Départ devant la gare.', 120),
+    ('defense-lille',  'hela',   'Bonjour ! Je serai au point de rendez-vous dix minutes avant. J''ai juste un petit sac à dos.', 30),
+    ('defense-lille',  'nazim', 'Parfait. Je serai garé devant la sortie 4, Peugeot 208 grise. Je vous écris en arrivant.', 22),
+    ('defense-lille',  'hela',   'Super, merci !', 20),
+    ('lille-defense',  'nazim', 'Départ devant la gare.', 120),
     ('nanterre-rouen', 'camille', 'Bonjour à tous, je pars à l''heure pile.', 300),
     ('nanterre-rouen', 'paul',  'Profitez de -30 % sur nos cours de conduite, lien dans ma bio !', 240),
-    ('paris-reims',    'karim', 'Merci à vous deux, bon week-end à Reims !', 8000)
+    ('paris-reims',    'nazim', 'Merci à vous deux, bon week-end à Reims !', 8000)
 ) AS m (trip, sender, content, minutes_ago);
 
 -- ---------------------------------------------------------------------------
@@ -189,11 +189,11 @@ INSERT INTO ratings (trip_id, rater_id, rated_id, score, comment, created_at)
 SELECT pg_temp.demo_trip(trip), pg_temp.demo_user(rater), pg_temp.demo_user(rated), score, comment,
        CURRENT_TIMESTAMP - days_ago * INTERVAL '1 day'
 FROM (VALUES
-    ('paris-reims',    'lea',   'karim', 5, 'Conducteur ponctuel et prudent.', 5),
-    ('paris-reims',    'hugo',  'karim', 4, NULL, 5),
-    ('paris-reims',    'karim', 'lea',   5, 'Passagère très sympathique.', 4),
-    ('defense-amiens', 'paul',  'hugo',  5, 'Trajet agréable, je recommande.', 11),
-    ('defense-amiens', 'hugo',  'paul',  4, NULL, 11)
+    ('paris-reims',    'hela',   'nazim', 5, 'Conducteur ponctuel et prudent.', 5),
+    ('paris-reims',    'baptiste',  'nazim', 4, NULL, 5),
+    ('paris-reims',    'nazim', 'hela',   5, 'Passagère très sympathique.', 4),
+    ('defense-amiens', 'paul',  'baptiste',  5, 'Trajet agréable, je recommande.', 11),
+    ('defense-amiens', 'baptiste',  'paul',  4, NULL, 11)
 ) AS r (trip, rater, rated, score, comment, days_ago);
 
 -- ---------------------------------------------------------------------------
@@ -202,12 +202,12 @@ FROM (VALUES
 
 INSERT INTO reports (reporter_id, target_type, target_id, reason, status, created_at)
 VALUES
-    (pg_temp.demo_user('lea'), 'MESSAGE',
+    (pg_temp.demo_user('hela'), 'MESSAGE',
         (SELECT id FROM messages WHERE trip_id = pg_temp.demo_trip('nanterre-rouen') AND sender_id = pg_temp.demo_user('paul')),
         'Publicité sans rapport avec le trajet', 'OPEN', CURRENT_TIMESTAMP - INTERVAL '1 day'),
-    (pg_temp.demo_user('hugo'), 'USER', pg_temp.demo_user('max'),
+    (pg_temp.demo_user('baptiste'), 'USER', pg_temp.demo_user('max'),
         'Propos insultants dans une discussion', 'OPEN', CURRENT_TIMESTAMP - INTERVAL '2 days'),
-    (pg_temp.demo_user('lea'), 'TRIP', pg_temp.demo_trip('paris-lyon'),
+    (pg_temp.demo_user('hela'), 'TRIP', pg_temp.demo_trip('paris-lyon'),
         'Prix anormalement élevé', 'OPEN', CURRENT_TIMESTAMP - INTERVAL '3 days'),
     (pg_temp.demo_user('ines'), 'USER', pg_temp.demo_user('nina'),
         'Ne s''est pas présentée et a insulté le conducteur', 'RESOLVED', CURRENT_TIMESTAMP - INTERVAL '20 days');
