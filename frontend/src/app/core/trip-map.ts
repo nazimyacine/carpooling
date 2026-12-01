@@ -2,7 +2,7 @@ import { AfterViewInit, Component, ElementRef, OnChanges, OnDestroy, input, view
 import { circleMarker, featureGroup, map, polyline, tileLayer } from 'leaflet';
 import type { FeatureGroup, LatLngTuple, Map } from 'leaflet';
 import type { CityResponse, TripResponse } from '../api/models';
-import { tripLabel } from '../core/trip-display';
+import { tripLabel } from './trip-display';
 
 @Component({
   selector: 'app-trip-map',

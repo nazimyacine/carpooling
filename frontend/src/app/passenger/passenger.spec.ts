@@ -8,7 +8,7 @@ import { provideApiConfiguration } from '../api/api-configuration';
 import type { TripResponse } from '../api/models';
 import { MyBookings } from './my-bookings';
 import { TripDetail } from './trip-detail';
-import { TripMap } from './trip-map';
+import { TripMap } from '../core/trip-map';
 import { TripSearch } from './trip-search';
 
 @Component({ selector: 'app-trip-map', template: '<p>{{ trips().length }} trajet(s) sur la carte</p>' })

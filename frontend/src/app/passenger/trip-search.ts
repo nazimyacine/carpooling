@@ -7,7 +7,7 @@ import type { CityResponse, TripResponse } from '../api/models';
 import { TrajetsService } from '../api/services/trajets.service';
 import { VillesService } from '../api/services/villes.service';
 import { apiError, departureLabel, driverLabel, priceLabel, readPositiveId, tripLabel } from '../core/trip-display';
-import { TripMap } from './trip-map';
+import { TripMap } from '../core/trip-map';
 
 @Component({
   selector: 'app-trip-search',
