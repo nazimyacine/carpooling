@@ -36,6 +36,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void apiExceptionKeepsItsStatusAndMessage() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/test/conflict"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -49,6 +50,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void invalidFieldsGive400WithTheListOfFields() throws Exception {
+        // Act & Assert
         mockMvc.perform(post("/test/validated")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\": \"not-an-email\", \"name\": \"\"}"))
@@ -60,6 +62,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void unreadableJsonGives400() throws Exception {
+        // Act & Assert
         mockMvc.perform(post("/test/validated")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{not json"))
@@ -69,6 +72,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void databaseConstraintViolationGives409() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/test/constraint"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
@@ -76,6 +80,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void accessDeniedGives403() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/test/forbidden"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
@@ -83,6 +88,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void unexpectedErrorGives500WithoutInternalDetails() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/test/crash"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.detail").value("Erreur interne du serveur."))

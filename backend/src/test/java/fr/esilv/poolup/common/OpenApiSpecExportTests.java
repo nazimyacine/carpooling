@@ -50,6 +50,7 @@ class OpenApiSpecExportTests {
 
     @Test
     void exportsTheSpecToTheRepository() throws Exception {
+        // Act
         String json = mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -63,6 +64,7 @@ class OpenApiSpecExportTests {
         Files.createDirectories(SPEC_FILE.getParent());
         Files.writeString(SPEC_FILE, content, StandardCharsets.UTF_8);
 
+        // Assert
         JsonNode written = objectMapper.readTree(Files.readString(SPEC_FILE, StandardCharsets.UTF_8));
         assertThat(written.path("info").path("title").asText()).isEqualTo("PoolUp API");
         assertThat(countOperations(written)).isEqualTo(29);

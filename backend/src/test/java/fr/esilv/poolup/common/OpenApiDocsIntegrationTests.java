@@ -88,6 +88,7 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void specIsServedWithoutTokenAndDescribesThePoolUpApi() {
+        // Assert
         assertThat(spec.path("info").path("title").asText()).isEqualTo("PoolUp API");
         assertThat(spec.path("components").path("securitySchemes").path(OpenApiConfig.BEARER_AUTH)
                 .path("scheme").asText()).isEqualTo("bearer");
@@ -95,6 +96,7 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void swaggerUiIsServedWithoutToken() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/swagger-ui.html"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", "/swagger-ui/index.html"));
@@ -103,12 +105,15 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void everyEndpointIsDocumentedWithItsOperationId() {
+        // Arrange
         Set<String> expectedPaths = new TreeSet<>();
         EXPECTED_OPERATIONS.keySet().forEach(key -> expectedPaths.add(key.substring(key.indexOf(' ') + 1)));
 
+        // Act
         Map<String, String> actual = new HashMap<>();
         operations().forEach(op -> actual.put(op.method().toUpperCase() + " " + op.path(), op.node().path("operationId").asText()));
 
+        // Assert
         assertThat(expectedPaths).hasSize(24);
         assertThat(fieldNames(spec.path("paths"))).containsExactlyInAnyOrderElementsOf(expectedPaths);
         assertThat(actual).hasSize(29).isEqualTo(EXPECTED_OPERATIONS);
@@ -116,7 +121,9 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void operationIdsAreUniqueSummariesAndTagsArePresent() {
+        // Act
         List<String> ids = operations().stream().map(op -> op.node().path("operationId").asText()).toList();
+        // Assert
         assertThat(ids).doesNotHaveDuplicates();
         operations().forEach(op -> {
             assertThat(op.node().path("summary").asText()).as("summary of %s", op).isNotBlank();
@@ -126,6 +133,7 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void authenticatedUserParameterNeverAppearsInTheSpec() {
+        // Assert
         operations().forEach(op -> op.node().path("parameters").forEach(parameter ->
                 assertThat(parameter.path("name").asText()).as("parameter of %s", op)
                         .isNotIn("jwt", "principal", "authentication")));
@@ -133,6 +141,7 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void onlyRegisterAndLoginArePublic() {
+        // Assert
         // Global requirement: bearer JWT on every operation that does not override it
         assertThat(spec.path("security").toString()).contains(OpenApiConfig.BEARER_AUTH);
         operations().forEach(op -> {
@@ -148,6 +157,7 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void errorResponsesUseTheProblemDetailSchema() {
+        // Assert
         operations().forEach(op -> op.node().path("responses").properties().forEach(response -> {
             if (response.getKey().startsWith("4")) {
                 JsonNode problem = response.getValue().path("content").path("application/problem+json");
@@ -165,6 +175,7 @@ class OpenApiDocsIntegrationTests {
 
     @Test
     void nestedAdminSchemasHaveExplicitNames() {
+        // Assert
         assertThat(fieldNames(spec.path("components").path("schemas")))
                 .contains("AdminReportPerson", "AdminReportTarget", "ProblemDetail")
                 .doesNotContain("Person", "Target");
