@@ -1,0 +1,63 @@
+<div class="workspace-heading">
+  <h1>Signalements</h1>
+  <div class="workspace-field admin-filter">
+    <label for="report-status">Statut</label>
+    <select id="report-status" [ngModel]="status()" (ngModelChange)="changeStatus($event)">
+      <option value="OPEN">À traiter</option>
+      <option value="RESOLVED">Résolus</option>
+      <option value="ALL">Tous</option>
+    </select>
+  </div>
+</div>
+@if (error()) { <p class="error-summary" role="alert">{{ error() }}</p> }
+@if (feedback()) { <p class="notice" role="status">{{ feedback() }}</p> }
+@if (loading()) {
+  <p role="status">Chargement des signalements…</p>
+} @else {
+  <ul class="workspace-list">
+    @for (report of reports(); track report.id) {
+      <li class="workspace-card">
+        <div class="result-card">
+          <div>
+            <h3>{{ targetTypeLabel(report) }} : {{ report.target?.label ?? 'Cible inconnue' }}</h3>
+            <p><strong>Signalé par</strong> {{ personLabel(report.reporter) }}, le {{ dateLabel(report.createdAt) }}</p>
+            <p><strong>Motif :</strong> {{ report.reason }}</p>
+            @if (report.target?.concernedUser) {
+              <p><strong>Personne concernée :</strong> {{ personLabel(report.target?.concernedUser) }}</p>
+            }
+            @if (report.targetType === 'MESSAGE') {
+              @if (report.target?.exists) {
+                <blockquote class="admin-quote">{{ report.target?.content }}</blockquote>
+              } @else {
+                <p class="status-cancelled">Message supprimé.</p>
+              }
+            }
+          </div>
+          <div class="result-meta">
+            <strong [class.status-cancelled]="report.status === 'OPEN'">{{ report.status === 'OPEN' ? 'À traiter' : 'Résolu' }}</strong>
+            @if (report.status === 'OPEN') {
+              <div class="workspace-actions">
+                @if (canDeleteMessage(report)) {
+                  <button type="button" class="secondary status-cancelled" [disabled]="busy()" (click)="confirmingDelete.set(report.id!)">Supprimer le message</button>
+                }
+                <button type="button" class="secondary" [disabled]="busy()" (click)="resolve(report)">Résoudre</button>
+              </div>
+            }
+          </div>
+        </div>
+        @if (report.id != null && confirmingDelete() === report.id) {
+          <div class="cancel-panel">
+            <p>Supprimer définitivement ce message de la discussion ?</p>
+            <div class="workspace-actions">
+              <button type="button" class="secondary" [disabled]="busy()" (click)="confirmingDelete.set(null)">Conserver le message</button>
+              <button type="button" class="secondary status-cancelled" [disabled]="busy()" (click)="deleteMessage(report)">
+                {{ busy() ? 'Suppression…' : 'Confirmer la suppression' }}
+              </button>
+            </div>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+  @if (!reports().length) { <p>Aucun signalement.</p> }
+}
