@@ -32,7 +32,17 @@ export const routes: Routes = [
       { path: 'trajets/:id/modifier', loadComponent: () => import('./driver/driver-trip-form').then(m => m.DriverTripForm) }
     ]
   },
-  { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./home/home').then(m => m.Home), data: { area: 'Administration', description: 'La gestion des signalements, utilisateurs et trajets sera disponible ici.' } },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./admin/admin-shell').then(m => m.AdminShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'signalements' },
+      { path: 'signalements', loadComponent: () => import('./admin/admin-reports').then(m => m.AdminReports) },
+      { path: 'utilisateurs', loadComponent: () => import('./admin/admin-users').then(m => m.AdminUsers) },
+      { path: 'trajets', loadComponent: () => import('./admin/admin-trips').then(m => m.AdminTrips) }
+    ]
+  },
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: '**', redirectTo: 'login' }
 ];
