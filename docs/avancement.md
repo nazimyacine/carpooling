@@ -16,7 +16,7 @@ Colonne « Qui » : prénom de la personne qui a pris l'étape, pour que deux pe
 - **Reste, mercredi 02/12, Etienne** : 3.11 (SCRUM-32) trancher les points ouverts admin, 4.7 (SCRUM-39) écrans admin, 5.2 (SCRUM-41) scénario de démo. Les autres corrigent les bugs trouvés en recette
 - **Jeudi 03/12** : gel du code à 20h (ensuite, uniquement des corrections de bugs), puis répétition de la démo à 4 sur une installation propre (`git clone` puis `docker compose up -d --build`)
 - **Limites connues** : `docs/limites.md` (à connaître pour les questions du jury)
-- **À trancher (admin, 3.11)** : masquer un trajet (aucun champ prévu, l'écran admin « Trajets » est en lecture seule), note interne sur un signalement (pas de colonne `admin_note`), signaler une note abusive (`RATING`), et que faire des trajets / réservations à venir d'un compte suspendu (rien n'est annulé automatiquement aujourd'hui)
+- **Points admin tranchés (3.11, 02/12)** : hors périmètre, rien n'est ajouté au modèle de données (masquer un trajet, note interne sur un signalement, signaler une note, annulation automatique pour un compte suspendu, mot de passe oublié, messages non lus). Détail dans `docs/limites.md`
 - **Points bloquants** : aucun
 
 ## Phase 0 : socle technique
@@ -105,7 +105,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v //var/run/docker.sock:/var/run/docker.sock
 | 3.8 | Sécuriser le WebSocket (règle 5) | [x] | Baptiste | SCRUM-31. Poignée de main publique sur `/ws` (WebSocket natif et transports SockJS), JWT dans l’en-tête STOMP `Authorization: Bearer …` au `CONNECT`. Seuls le conducteur et les passagers confirmés peuvent s’abonner à `/topic/trips/{tripId}` ou envoyer vers `/app/chat/{tripId}`. `ChatWebSocketIntegrationTests` couvre les refus et la réception en direct (6 tests). |
 | 3.9 | Tests des règles 5 (REST : refus d'un non-participant + succès) et 7 (4 refus + succès) | [x] | Baptiste | SCRUM-73. `ChatIntegrationTests` vérifie les droits de lecture et d’écriture. `RatingIntegrationTests` vérifie les refus, la note dans les deux sens et la moyenne. |
 | 3.10 | Tests unitaires des services + couverture JaCoCo | [x] | Hela | SCRUM-74. 31 tests JUnit 5 et Mockito sans base ni contexte Spring sur BookingService, TripService et RatingService. `./mvnw verify` génère `backend/target/site/jacoco/index.html` à partir des suites unitaires et d’intégration, sans seuil de couverture. |
-| 3.11 | Trancher les points ouverts admin (masquer un trajet, note interne, signaler une note, compte suspendu) | [ ] | Etienne | SCRUM-32, mercredi 02/12 (15 minutes avec l'équipe) |
+| 3.11 | Trancher les points ouverts admin (masquer un trajet, note interne, signaler une note, compte suspendu) | [x] | Etienne | SCRUM-32, 02/12/2026. Décision d'équipe : rien n'est ajouté au modèle de données. Hors périmètre : masquer un trajet (écran admin « Trajets » en lecture seule), note interne sur un signalement (pas de `admin_note`), signaler une note (pas de `RATING`), annulation automatique des trajets / réservations à venir d'un compte suspendu (l'admin les voit dans la liste des trajets), mot de passe oublié, messages non lus. Reporté dans la section « Points ouverts » du CLAUDE.md et dans `docs/limites.md` |
 
 ## Phase 4 : front Angular
 

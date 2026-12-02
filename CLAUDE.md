@@ -162,10 +162,14 @@ Swagger : http://localhost:8080/swagger-ui.html
 
 - **Notes : absentes des maquettes et du document de conception.** Écrans à dessiner (formulaire de note, affichage de la moyenne sur la fiche trajet et le profil) et documents à mettre à jour (7 tables au lieu de 6).
 - **Notes : délai pour noter** (ex. 14 jours après le trajet, ou sans limite) ?
-- **Notes : signalement d'un commentaire abusif** : ajouter `RATING` aux `target_type` de `reports` pour que l'admin puisse supprimer un commentaire ?
+- **Notes : signalement d'un commentaire abusif** : tranché : hors périmètre (02/12/2026, SCRUM-32), pas de `RATING` dans les `target_type` de `reports`.
 
-- **Masquer un trajet (admin)** : aucun statut prévu dans `trips` pour ça. Ajouter un champ `hidden` ou un statut dédié ?
-- **Messages non lus** (tableau de bord conducteur, badge dans les discussions) : rien dans le modèle pour savoir ce qui a été lu. Ajouter une table de dernière lecture par utilisateur et par trajet, ou retirer cet affichage.
-- **Note interne sur un signalement** (écran admin) : pas de colonne dans `reports`. Ajouter `admin_note` ?
-- **Mot de passe oublié** (lien sur l'écran de connexion) : hors MVP ou à implémenter ?
+Décision d'équipe du 02/12/2026 (SCRUM-32) : à deux jours de la défense, **on n'ajoute rien au modèle de données**. Les points admin ci-dessous sont hors périmètre et documentés comme tels dans `docs/limites.md`.
+
+- **Masquer un trajet (admin)** : tranché : hors périmètre. Pas de champ `hidden` ni de statut dédié ; l'écran admin « Trajets » reste en lecture seule.
+- **Note interne sur un signalement** (écran admin) : tranché : hors périmètre. Pas de colonne `admin_note` dans `reports`.
+- **Signaler une note abusive** : tranché : hors périmètre. Pas de `RATING` dans les `target_type` de `reports` (voir aussi le point « Notes : signalement d'un commentaire abusif » plus haut).
+- **Trajets et réservations à venir d'un compte suspendu** : tranché : hors périmètre. Rien n'est annulé automatiquement ; l'admin les voit dans la liste des trajets.
+- **Mot de passe oublié** (lien sur l'écran de connexion) : tranché : hors périmètre.
+- **Messages non lus** (tableau de bord conducteur, badge dans les discussions) : tranché : hors périmètre. Pas de table de dernière lecture, pas de badge.
 - Versions exactes (Java, Spring Boot, Angular, PostgreSQL) et outil de build (Maven ou Gradle) à confirmer.
