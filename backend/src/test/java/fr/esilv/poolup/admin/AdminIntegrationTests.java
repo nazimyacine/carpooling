@@ -46,15 +46,18 @@ class AdminIntegrationTests {
 
     @Test
     void participantReportsAMessageAndAdminSeesItWithItsContext() throws Exception {
+        // Arrange
         Discussion discussion = discussion("Profitez de -30 % sur nos cours de conduite !");
         Account admin = admin();
 
+        // Act & Assert
         long reportId = idOf(report(discussion.passenger(), "MESSAGE", discussion.messageId(), "Publicité")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("OPEN"))
                 .andExpect(jsonPath("$.reason").value("Publicité"))
                 .andExpect(jsonPath("$.target").doesNotExist()));
 
+        // Assert
         String path = "$[?(@.id == " + reportId + ")]";
         perform(admin, get("/api/admin/reports?status=OPEN"))
                 .andExpect(status().isOk())
@@ -70,7 +73,9 @@ class AdminIntegrationTests {
 
     @Test
     void aMessageCanOnlyBeReportedByAParticipantOfTheDiscussion() throws Exception {
+        // Arrange
         Discussion discussion = discussion("Bonjour");
+        // Act & Assert
         // Rule 5: an outsider gets the same 404 as for a missing message, nothing leaks
         report(register(), "MESSAGE", discussion.messageId(), "Spam").andExpect(status().isNotFound());
         report(discussion.passenger(), "MESSAGE", 999999999L, "Spam").andExpect(status().isNotFound());
@@ -79,10 +84,12 @@ class AdminIntegrationTests {
 
     @Test
     void usersAndTripsCanBeReported() throws Exception {
+        // Arrange
         Account reporter = register();
         Account reported = register();
         long tripId = publishTrip(reported);
 
+        // Act & Assert
         report(reporter, "USER", reported.id(), "Propos insultants").andExpect(status().isCreated());
         report(reporter, "TRIP", tripId, "Prix anormalement élevé").andExpect(status().isCreated());
 
@@ -93,15 +100,19 @@ class AdminIntegrationTests {
 
     @Test
     void theSameOpenReportCannotBeSentTwice() throws Exception {
+        // Arrange
         Account reporter = register();
         Account reported = register();
+        // Act & Assert
         report(reporter, "USER", reported.id(), "Insultes").andExpect(status().isCreated());
         report(reporter, "USER", reported.id(), "Encore").andExpect(status().isConflict());
     }
 
     @Test
     void invalidReportIsRejectedWith400() throws Exception {
+        // Arrange
         Account reporter = register();
+        // Act & Assert
         perform(reporter, post("/api/reports").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\": \"USER\", \"targetId\": 1, \"reason\": \"  \"}"))
                 .andExpect(status().isBadRequest())
@@ -118,8 +129,10 @@ class AdminIntegrationTests {
 
     @Test
     void adminRoutesAreForbiddenToUsersAndAnonymous() throws Exception {
+        // Arrange
         Account user = register();
         String[] reads = {"/api/admin/reports", "/api/admin/users", "/api/admin/trips"};
+        // Act & Assert
         for (String path : reads) {
             perform(user, get(path)).andExpect(status().isForbidden());
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
@@ -133,9 +146,11 @@ class AdminIntegrationTests {
 
     @Test
     void adminResolvesAReportOnce() throws Exception {
+        // Arrange
         Account admin = admin();
         long reportId = idOf(report(register(), "USER", register().id(), "Insultes"));
 
+        // Act & Assert
         perform(admin, post("/api/admin/reports/" + reportId + "/resolve"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RESOLVED"));
@@ -150,12 +165,15 @@ class AdminIntegrationTests {
 
     @Test
     void adminDeletesAReportedMessage() throws Exception {
+        // Arrange
         Discussion discussion = discussion("Message abusif");
         Account admin = admin();
         long reportId = idOf(report(discussion.passenger(), "MESSAGE", discussion.messageId(), "Insulte"));
 
+        // Act
         perform(admin, delete("/api/admin/messages/" + discussion.messageId())).andExpect(status().isNoContent());
 
+        // Assert
         perform(discussion.driver(), get("/api/trips/" + discussion.tripId() + "/messages"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", not(hasItem((int) discussion.messageId()))));
@@ -170,8 +188,10 @@ class AdminIntegrationTests {
 
     @Test
     void suspendedAccountLosesAccessAtOnceAndRegainsItWhenReactivated() throws Exception {
+        // Arrange
         Account admin = admin();
         Account user = register();
+        // Act & Assert
         perform(user, get("/api/auth/me")).andExpect(status().isOk());
 
         perform(admin, post("/api/admin/users/" + user.id() + "/suspend"))
@@ -191,8 +211,10 @@ class AdminIntegrationTests {
 
     @Test
     void anAdministratorCannotBeSuspended() throws Exception {
+        // Arrange
         Account admin = admin();
         Account otherAdmin = admin();
+        // Act & Assert
         perform(admin, post("/api/admin/users/" + otherAdmin.id() + "/suspend")).andExpect(status().isConflict());
         perform(admin, post("/api/admin/users/" + admin.id() + "/suspend")).andExpect(status().isConflict());
         perform(admin, post("/api/admin/users/999999999/suspend")).andExpect(status().isNotFound());
@@ -200,9 +222,11 @@ class AdminIntegrationTests {
 
     @Test
     void adminListsAndSearchesUsers() throws Exception {
+        // Arrange
         Account admin = admin();
         Account user = register();
 
+        // Act & Assert
         perform(admin, get("/api/admin/users"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", hasItem((int) user.id())))
@@ -221,11 +245,13 @@ class AdminIntegrationTests {
 
     @Test
     void adminListsTripsOfEveryStatus() throws Exception {
+        // Arrange
         Account admin = admin();
         Account driver = register();
         long cancelled = publishTrip(driver);
         perform(driver, post("/api/trips/" + cancelled + "/cancel")).andExpect(status().isOk());
 
+        // Act & Assert
         perform(admin, get("/api/admin/trips"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == " + cancelled + ")].status").value("CANCELLED"));
