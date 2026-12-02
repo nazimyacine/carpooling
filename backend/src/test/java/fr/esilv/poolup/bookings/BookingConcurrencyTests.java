@@ -58,14 +58,17 @@ class BookingConcurrencyTests {
     @Test
     void oneSeatLeftTwoSimultaneousBookingsOnlyOneSucceeds() throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
+            // Arrange
             long tripId = publishTrip(register(), 1);
             String first = register().token();
             String second = register().token();
 
+            // Act
             List<Integer> statuses = simultaneously(List.of(
                     () -> book(first, tripId, 1),
                     () -> book(second, tripId, 1)));
 
+            // Assert
             assertThat(statuses).as("round %d", round).containsExactlyInAnyOrder(201, 409);
             assertThat(tripState(tripId)).isEqualTo(List.of("FULL", "0"));
             assertThat(confirmedSeats(tripId)).isEqualTo(1);
@@ -74,6 +77,7 @@ class BookingConcurrencyTests {
 
     @Test
     void tenPassengersForThreeSeatsExactlyThreeSucceed() throws Exception {
+        // Arrange
         long tripId = publishTrip(register(), 3);
         List<Callable<Integer>> requests = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
@@ -81,8 +85,10 @@ class BookingConcurrencyTests {
             requests.add(() -> book(token, tripId, 1));
         }
 
+        // Act
         List<Integer> statuses = simultaneously(requests);
 
+        // Assert
         assertThat(statuses).filteredOn(status -> status == 201).hasSize(3);
         assertThat(statuses).filteredOn(status -> status == 409).hasSize(7);
         assertThat(tripState(tripId)).isEqualTo(List.of("FULL", "0"));
@@ -92,13 +98,16 @@ class BookingConcurrencyTests {
     @Test
     void doubleClickBySamePassengerCreatesOneBookingAndTakesSeatsOnce() throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
+            // Arrange
             long tripId = publishTrip(register(), 4);
             String passenger = register().token();
 
+            // Act
             List<Integer> statuses = simultaneously(List.of(
                     () -> book(passenger, tripId, 1),
                     () -> book(passenger, tripId, 1)));
 
+            // Assert
             // The loser's seat decrement is rolled back with its transaction
             assertThat(statuses).as("round %d", round).containsExactlyInAnyOrder(201, 409);
             assertThat(tripState(tripId)).isEqualTo(List.of("OPEN", "3"));

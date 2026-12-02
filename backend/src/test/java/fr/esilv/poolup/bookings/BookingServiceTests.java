@@ -47,11 +47,14 @@ class BookingServiceTests {
 
     @Test
     void driverCannotBookOwnTrip() {
+        // Arrange
         when(trips.findById(TRIP_ID)).thenReturn(Optional.of(trip(TripStatus.OPEN, true, 1)));
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.book(TRIP_ID, DRIVER_ID, 1))
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        // Assert
         verifyNoInteractions(bookings, users);
     }
 
@@ -66,24 +69,30 @@ class BookingServiceTests {
     @ParameterizedTest
     @MethodSource("unavailableTrips")
     void unavailableTripIsRejectedBeforeTakingSeats(TripStatus status, boolean future, int available, String message) {
+        // Arrange
         when(trips.findById(TRIP_ID)).thenReturn(Optional.of(trip(status, future, available)));
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.book(TRIP_ID, PASSENGER_ID, 2))
                 .withMessage(message)
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        // Assert
         verifyNoInteractions(bookings, users);
     }
 
     @Test
     void zeroRowsFromAtomicUpdateReturnsConflictWithoutSaving() {
+        // Arrange
         when(trips.findById(TRIP_ID)).thenReturn(Optional.of(trip(TripStatus.OPEN, true, 1)));
         when(bookings.takeSeats(TRIP_ID, PASSENGER_ID, 1)).thenReturn(0);
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.book(TRIP_ID, PASSENGER_ID, 1))
                 .withMessage("Plus assez de places disponibles sur ce trajet.")
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        // Assert
         var order = inOrder(bookings);
         order.verify(bookings).existsByTripIdAndPassengerIdAndStatus(TRIP_ID, PASSENGER_ID, BookingStatus.CONFIRMED);
         order.verify(bookings).takeSeats(TRIP_ID, PASSENGER_ID, 1);
@@ -93,6 +102,7 @@ class BookingServiceTests {
 
     @Test
     void bookingLastSeatReloadsFullTripAfterAtomicUpdate() {
+        // Arrange
         Trip open = trip(TripStatus.OPEN, true, 1);
         User passenger = user(PASSENGER_ID);
         when(trips.findById(TRIP_ID)).thenReturn(Optional.of(open));
@@ -108,8 +118,10 @@ class BookingServiceTests {
         when(bookings.findWithTripById(BOOKING_ID))
                 .thenReturn(Optional.of(booking(trip(TripStatus.FULL, true, 0), BookingStatus.CONFIRMED)));
 
+        // Act
         BookingResponse response = service.book(TRIP_ID, PASSENGER_ID, 1);
 
+        // Assert
         var order = inOrder(bookings);
         order.verify(bookings).takeSeats(TRIP_ID, PASSENGER_ID, 1);
         order.verify(bookings).saveAndFlush(any(Booking.class));
@@ -121,6 +133,7 @@ class BookingServiceTests {
 
     @Test
     void cancellingBookingReleasesSeatAndReloadsOpenTrip() {
+        // Arrange
         Trip full = trip(TripStatus.FULL, true, 0);
         when(bookings.findById(BOOKING_ID)).thenReturn(Optional.of(booking(full, BookingStatus.CONFIRMED)));
         when(trips.findByIdForUpdate(TRIP_ID)).thenReturn(Optional.of(full));
@@ -128,8 +141,10 @@ class BookingServiceTests {
         when(bookings.findWithTripById(BOOKING_ID))
                 .thenReturn(Optional.of(booking(trip(TripStatus.OPEN, true, 1), BookingStatus.CANCELLED)));
 
+        // Act
         BookingResponse response = service.cancel(BOOKING_ID, PASSENGER_ID);
 
+        // Assert
         var order = inOrder(trips, bookings);
         order.verify(trips).findByIdForUpdate(TRIP_ID);
         order.verify(bookings).cancelIfConfirmed(BOOKING_ID);

@@ -42,10 +42,12 @@ class BookingIntegrationTests {
 
     @Test
     void passengerBooksSeatsAndTheTripCountersFollow() throws Exception {
+        // Arrange
         Account driver = register();
         Account passenger = register();
         long tripId = publishTrip(driver, 3);
 
+        // Act & Assert
         book(passenger, tripId, 2)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
@@ -58,14 +60,17 @@ class BookingIntegrationTests {
                 .andExpect(jsonPath("$.trip.seatsBooked").value(2))
                 .andExpect(jsonPath("$.trip.status").value("OPEN"));
 
+        // Assert
         assertThat(tripState(tripId)).isEqualTo(List.of("OPEN", "1"));
     }
 
     @Test
     void bookingTheLastSeatMakesTheTripFullAndRefusesTheNextOne() throws Exception {
+        // Arrange
         Account driver = register();
         long tripId = publishTrip(driver, 2);
 
+        // Act & Assert
         book(register(), tripId, 2)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.trip.status").value("FULL"))
@@ -79,63 +84,80 @@ class BookingIntegrationTests {
 
     @Test
     void bookingMoreSeatsThanAvailableIs409AndTakesNothing() throws Exception {
+        // Arrange
         long tripId = publishTrip(register(), 2);
 
+        // Act & Assert
         book(register(), tripId, 3).andExpect(status().isConflict());
 
+        // Assert
         assertThat(tripState(tripId)).isEqualTo(List.of("OPEN", "2"));
         assertThat(confirmedBookings(tripId)).isZero();
     }
 
     @Test
     void driverCannotBookTheirOwnTrip() throws Exception {
+        // Arrange
         Account driver = register();
         long tripId = publishTrip(driver, 3);
 
+        // Act & Assert
         book(driver, tripId, 1).andExpect(status().isForbidden());
         assertThat(tripState(tripId)).isEqualTo(List.of("OPEN", "3"));
     }
 
     @Test
     void cancelledCompletedOrDepartedTripsCannotBeBooked() throws Exception {
+        // Arrange
         Account driver = register();
         Account passenger = register();
 
         long cancelled = publishTrip(driver, 3);
         mockMvc.perform(post("/api/trips/" + cancelled + "/cancel").header(HttpHeaders.AUTHORIZATION, driver.bearer()))
                 .andExpect(status().isOk());
+        // Act & Assert
         book(passenger, cancelled, 1).andExpect(status().isConflict());
 
+        // Arrange
         long completed = publishTrip(driver, 3);
         jdbcTemplate.update("UPDATE trips SET status = 'COMPLETED', departure_at = now() - interval '1 day' WHERE id = ?",
                 completed);
+        // Act & Assert
         book(passenger, completed, 1).andExpect(status().isConflict());
 
+        // Arrange
         // Departure passed but the nightly job has not marked it COMPLETED yet: still refused
         long departed = publishTrip(driver, 3);
         jdbcTemplate.update("UPDATE trips SET departure_at = now() - interval '1 hour' WHERE id = ?", departed);
+        // Act & Assert
         book(passenger, departed, 1).andExpect(status().isConflict());
 
+        // Assert
         assertThat(tripState(departed)).isEqualTo(List.of("OPEN", "3"));
     }
 
     @Test
     void aPassengerHasAtMostOneConfirmedBookingPerTrip() throws Exception {
+        // Arrange
         Account passenger = register();
         long tripId = publishTrip(register(), 4);
 
+        // Act & Assert
         book(passenger, tripId, 1).andExpect(status().isCreated());
         book(passenger, tripId, 1).andExpect(status().isConflict());
 
+        // Assert
         assertThat(tripState(tripId)).isEqualTo(List.of("OPEN", "3"));
         assertThat(confirmedBookings(tripId)).isEqualTo(1);
     }
 
     @Test
     void invalidSeatCountUnknownTripAndAnonymousAreRefused() throws Exception {
+        // Arrange
         Account passenger = register();
         long tripId = publishTrip(register(), 3);
 
+        // Act & Assert
         book(passenger, tripId, 0)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.seats").exists());
@@ -150,11 +172,13 @@ class BookingIntegrationTests {
 
     @Test
     void cancellingGivesTheSeatsBackAndReopensAFullTrip() throws Exception {
+        // Arrange
         Account passenger = register();
         long tripId = publishTrip(register(), 2);
         long bookingId = createdId(book(passenger, tripId, 2));
         assertThat(tripState(tripId)).isEqualTo(List.of("FULL", "0"));
 
+        // Act & Assert
         cancelBooking(passenger, bookingId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"))
@@ -169,32 +193,38 @@ class BookingIntegrationTests {
 
     @Test
     void onlyThePassengerCanCancelAndOnlyOnce() throws Exception {
+        // Arrange
         Account passenger = register();
         long tripId = publishTrip(register(), 3);
         long bookingId = createdId(book(passenger, tripId, 1));
 
+        // Act & Assert
         cancelBooking(register(), bookingId).andExpect(status().isForbidden());
         cancelBooking(passenger, bookingId).andExpect(status().isOk());
         cancelBooking(passenger, bookingId).andExpect(status().isConflict());
         cancelBooking(passenger, -1L).andExpect(status().isNotFound());
 
+        // Assert
         // Seats given back exactly once
         assertThat(tripState(tripId)).isEqualTo(List.of("OPEN", "3"));
     }
 
     @Test
     void aBookingCannotBeCancelledAfterDeparture() throws Exception {
+        // Arrange
         Account passenger = register();
         long tripId = publishTrip(register(), 3);
         long bookingId = createdId(book(passenger, tripId, 1));
         jdbcTemplate.update("UPDATE trips SET departure_at = now() - interval '1 hour' WHERE id = ?", tripId);
 
+        // Act & Assert
         cancelBooking(passenger, bookingId).andExpect(status().isConflict());
         assertThat(tripState(tripId)).isEqualTo(List.of("OPEN", "2"));
     }
 
     @Test
     void passengerHistoryShowsTripsCancelledByTheDriver() throws Exception {
+        // Arrange
         Account driver = register();
         Account passenger = register();
         long kept = publishTrip(driver, 3);
@@ -202,10 +232,12 @@ class BookingIntegrationTests {
         book(passenger, kept, 1).andExpect(status().isCreated());
         book(passenger, cancelled, 2).andExpect(status().isCreated());
 
+        // Act
         // Rule 6: the driver cancels, the booking is cancelled with the trip
         mockMvc.perform(post("/api/trips/" + cancelled + "/cancel").header(HttpHeaders.AUTHORIZATION, driver.bearer()))
                 .andExpect(status().isOk());
 
+        // Assert
         mockMvc.perform(get("/api/bookings/mine").header(HttpHeaders.AUTHORIZATION, passenger.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
