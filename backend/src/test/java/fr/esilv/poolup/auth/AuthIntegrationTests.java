@@ -59,7 +59,9 @@ class AuthIntegrationTests {
 
     @Test
     void registerCreatesAnAccountWithAHashedPasswordAndReturnsAToken() throws Exception {
+        // Arrange
         String email = uniqueEmail();
+        // Act & Assert
         register(email.toUpperCase(), PASSWORD)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").isNotEmpty())
@@ -69,6 +71,7 @@ class AuthIntegrationTests {
                 .andExpect(content().string(not(containsString(PASSWORD))))
                 .andExpect(jsonPath("$.user.passwordHash").doesNotExist());
 
+        // Assert
         User saved = userRepository.findByEmail(email).orElseThrow();
         assertThat(saved.getPasswordHash()).isNotEqualTo(PASSWORD);
         assertThat(passwordEncoder.matches(PASSWORD, saved.getPasswordHash())).isTrue();
@@ -77,9 +80,11 @@ class AuthIntegrationTests {
 
     @Test
     void registerRefusesAnEmailAlreadyUsedWith409() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         register(email, PASSWORD).andExpect(status().isCreated());
 
+        // Act & Assert
         register(email.toUpperCase(), PASSWORD)
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -88,6 +93,7 @@ class AuthIntegrationTests {
 
     @Test
     void registerRefusesInvalidInputWith400() throws Exception {
+        // Act & Assert
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -101,11 +107,14 @@ class AuthIntegrationTests {
 
     @Test
     void loginReturnsATokenThatGivesAccessToProtectedRoutes() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         register(email, PASSWORD).andExpect(status().isCreated());
 
+        // Act
         String token = tokenOf(login(email.toUpperCase(), PASSWORD).andExpect(status().isOk()));
 
+        // Assert
         mockMvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email));
@@ -113,9 +122,11 @@ class AuthIntegrationTests {
 
     @Test
     void loginRefusesWrongCredentialsWith401() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         register(email, PASSWORD).andExpect(status().isCreated());
 
+        // Act & Assert
         login(email, "wrong-password")
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
@@ -125,12 +136,14 @@ class AuthIntegrationTests {
 
     @Test
     void suspendedAccountCannotLogIn() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         register(email, PASSWORD).andExpect(status().isCreated());
         User user = userRepository.findByEmail(email).orElseThrow();
         user.setStatus(UserStatus.SUSPENDED);
         userRepository.save(user);
 
+        // Act & Assert
         login(email, PASSWORD)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.token").doesNotExist());
@@ -138,6 +151,7 @@ class AuthIntegrationTests {
 
     @Test
     void protectedRouteWithoutValidTokenGives401InTheCommonFormat() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().exists(HttpHeaders.WWW_AUTHENTICATE))
@@ -151,6 +165,7 @@ class AuthIntegrationTests {
 
     @Test
     void expiredTokenIsRefused() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         register(email, PASSWORD).andExpect(status().isCreated());
         Long userId = userRepository.findByEmail(email).orElseThrow().getId();
@@ -164,20 +179,24 @@ class AuthIntegrationTests {
         String expired = jwtEncoder.encode(
                 JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
 
+        // Act & Assert
         mockMvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + expired))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void adminRoutesAreReservedToAdmins() throws Exception {
+        // Arrange
         String userEmail = uniqueEmail();
         register(userEmail, PASSWORD).andExpect(status().isCreated());
         String userToken = tokenOf(login(userEmail, PASSWORD));
 
+        // Act & Assert
         mockMvc.perform(get("/api/admin/reports").header(HttpHeaders.AUTHORIZATION, "Bearer " + userToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
+        // Arrange
         String adminEmail = uniqueEmail();
         register(adminEmail, PASSWORD).andExpect(status().isCreated());
         User admin = userRepository.findByEmail(adminEmail).orElseThrow();
@@ -185,6 +204,7 @@ class AuthIntegrationTests {
         userRepository.save(admin);
         String adminToken = tokenOf(login(adminEmail, PASSWORD));
 
+        // Act & Assert
         mockMvc.perform(get("/api/admin/reports").header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk());
     }
