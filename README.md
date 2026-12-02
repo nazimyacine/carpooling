@@ -107,6 +107,17 @@ cd frontend && npm test -- --watch=false
 
 Swagger UI : http://localhost:8080/swagger-ui.html (back lancé seul) ou http://localhost:8000/swagger-ui/index.html (Docker Compose). Spec brute : `/v3/api-docs`, et copie versionnée dans `openapi/openapi.json`.
 
+### Collection Postman
+
+`postman/PoolUp.postman_collection.json` contient les 29 opérations de l'API, rangées par module. Elle est générée depuis `openapi/openapi.json` avec [openapi-to-postmanv2](https://github.com/postmanlabs/openapi-to-postman), puis réglée pour la pile Docker : variable `baseUrl` = `http://localhost:8000`, authentification « Bearer Token » de la collection branchée sur la variable `token` (héritée par toutes les requêtes sauf la connexion et l'inscription).
+
+1. Dans Postman : **Import**, puis choisir le fichier `postman/PoolUp.postman_collection.json`.
+2. Lancer la pile (`docker compose up -d --build`), puis envoyer **Authentification > Se connecter** (corps prérempli avec `nazim@demo.poolup.fr` / `demo1234`).
+3. Copier le `token` de la réponse dans la variable `token` de la collection (onglet **Variables**). Un script de la requête de connexion le fait déjà automatiquement ; la copie manuelle sert si on se connecte autrement.
+4. Toutes les autres requêtes partent alors avec l'en-tête `Authorization: Bearer <token>`.
+
+Pour la régénérer après un changement d'API : `npx openapi-to-postmanv2 -s openapi/openapi.json -o postman/PoolUp.postman_collection.json -p -O folderStrategy=Tags,requestParametersResolution=Example`, puis refaire les réglages ci-dessus (`baseUrl`, `token`, pas d'authentification sur la connexion et l'inscription).
+
 ### Comptes de démo
 
 Chargés par le profil `demo` (activé dans Docker Compose), mot de passe `demo1234` pour tous :
