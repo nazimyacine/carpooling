@@ -57,3 +57,7 @@ Thumbs.db
 !.env.example
 
 /frontend/src/app/api/
+
+# Tests de bout en bout (Playwright)
+frontend/e2e-results/
+frontend/e2e-report/
