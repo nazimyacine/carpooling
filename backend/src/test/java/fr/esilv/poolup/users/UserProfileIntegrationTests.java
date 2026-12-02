@@ -40,9 +40,11 @@ class UserProfileIntegrationTests {
 
     @Test
     void authenticatedUserCanReadOwnProfile() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         String token = tokenFor(register(email, PASSWORD));
 
+        // Act & Assert
         mockMvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email))
@@ -52,9 +54,11 @@ class UserProfileIntegrationTests {
 
     @Test
     void authenticatedUserCanUpdateOwnProfileAndCar() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         String token = tokenFor(register(email, PASSWORD));
 
+        // Act & Assert
         mockMvc.perform(put("/api/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -70,6 +74,7 @@ class UserProfileIntegrationTests {
                 .andExpect(jsonPath("$.lastName").value("Martin"))
                 .andExpect(jsonPath("$.carModel").value("Renault Zoe"));
 
+        // Assert
         User stored = userRepository.findByEmail(email).orElseThrow();
         org.assertj.core.api.Assertions.assertThat(stored.getFirstName()).isEqualTo("Alice");
         org.assertj.core.api.Assertions.assertThat(stored.getCarModel()).isEqualTo("Renault Zoe");
@@ -77,9 +82,11 @@ class UserProfileIntegrationTests {
 
     @Test
     void invalidProfileUpdateIsRejectedWith400() throws Exception {
+        // Arrange
         String email = uniqueEmail();
         String token = tokenFor(register(email, PASSWORD));
 
+        // Act & Assert
         mockMvc.perform(put("/api/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
