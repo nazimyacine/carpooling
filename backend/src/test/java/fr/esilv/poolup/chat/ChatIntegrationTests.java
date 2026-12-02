@@ -42,22 +42,26 @@ class ChatIntegrationTests {
 
     @Test
     void nonParticipantCannotReadOrWriteDiscussion() throws Exception {
+        // Arrange
         TripTestData data = new TripTestData(jdbc, users, jwtService);
         long tripId = data.trip(data.member(), TripStatus.OPEN);
         Member outsider = data.member();
 
+        // Act & Assert
         list(tripId, outsider).andExpect(status().isForbidden());
         send(tripId, outsider, "Bonjour").andExpect(status().isForbidden());
     }
 
     @Test
     void driverAndConfirmedPassengerCanReadAndWriteDiscussion() throws Exception {
+        // Arrange
         TripTestData data = new TripTestData(jdbc, users, jwtService);
         Member driver = data.member();
         Member passenger = data.member();
         long tripId = data.trip(driver, TripStatus.OPEN);
         data.confirm(tripId, passenger);
 
+        // Act & Assert
         send(tripId, driver, "Bonjour").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.senderId").value(driver.id()));
         list(tripId, passenger).andExpect(status().isOk())
@@ -83,14 +87,17 @@ class ChatIntegrationTests {
 
     @Test
     void chatMessagesRequireAuthentication() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/api/trips/1/messages"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void unknownTripReturnsNotFoundForChatMessages() throws Exception {
+        // Arrange
         String token = registerAndLogin("chat-not-found-" + UUID.randomUUID() + "@test.poolup.fr");
 
+        // Act & Assert
         mockMvc.perform(get("/api/trips/999999/messages")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
@@ -98,8 +105,10 @@ class ChatIntegrationTests {
 
     @Test
     void sendingChatMessageOnUnknownTripFailsWithNotFound() throws Exception {
+        // Arrange
         String token = registerAndLogin("chat-send-" + UUID.randomUUID() + "@test.poolup.fr");
 
+        // Act & Assert
         mockMvc.perform(post("/api/trips/999999/messages")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

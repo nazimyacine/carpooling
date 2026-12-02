@@ -58,54 +58,70 @@ class ChatWebSocketIntegrationTests {
 
     @Test
     void rejectsConnectWithoutToken() throws Exception {
+        // Arrange
         try (StompSocket socket = openSocket()) {
+            // Act
             socket.send("CONNECT\naccept-version:1.2\nhost:localhost\n\n");
+            // Assert
             assertThat(socket.receive()).startsWith("ERROR\n").contains("Jeton STOMP requis");
         }
     }
 
     @Test
     void rejectsInvalidToken() throws Exception {
+        // Arrange
         try (StompSocket socket = openSocket()) {
+            // Act
             socket.connect("Bearer invalid");
+            // Assert
             assertThat(socket.receive()).startsWith("ERROR\n").contains("Jeton STOMP invalide");
         }
     }
 
     @Test
     void rejectsTokenIssuedBeforeSuspension() throws Exception {
+        // Arrange
         Member suspended = data.member();
         jdbc.update("UPDATE users SET status = 'SUSPENDED' WHERE id = ?", suspended.id());
         try (StompSocket socket = openSocket()) {
+            // Act
             socket.connect(suspended.authorization());
+            // Assert
             assertThat(socket.receive()).startsWith("ERROR\n").contains("compte inactif");
         }
     }
 
     @Test
     void rejectsSubscriptionByNonParticipant() throws Exception {
+        // Arrange
         long tripId = data.trip(data.member(), TripStatus.OPEN);
         try (StompSocket socket = openSocket()) {
             socket.connect(data.member().authorization());
             assertThat(socket.receive()).startsWith("CONNECTED\n");
+            // Act
             socket.subscribe(tripId);
+            // Assert
             assertThat(socket.receive()).startsWith("ERROR\n").contains("accès à cette discussion");
         }
     }
 
     @Test
     void rejectsSendingByNonParticipant() throws Exception {
+        // Arrange
         long tripId = data.trip(data.member(), TripStatus.OPEN);
         try (StompSocket socket = openSocket()) {
             socket.connect(data.member().authorization());
             assertThat(socket.receive()).startsWith("CONNECTED\n");
+            // Act
             socket.sendMessage(tripId);
+            // Assert
             assertThat(socket.receive()).startsWith("ERROR\n").contains("accès à cette discussion");
         }
     }
 
     @Test
     void confirmedPassengerReceivesTripMessage() throws Exception {
+        // Arrange
         Member passenger = data.member();
         long tripId = data.trip(data.member(), TripStatus.OPEN);
         data.confirm(tripId, passenger);
@@ -114,7 +130,9 @@ class ChatWebSocketIntegrationTests {
             assertThat(socket.receive()).startsWith("CONNECTED\n");
             socket.subscribe(tripId);
             awaitSubscriptions(tripId, 1);
+            // Act
             socket.sendMessage(tripId);
+            // Assert
             assertThat(socket.receive()).startsWith("MESSAGE\n")
                     .contains("destination:/topic/trips/" + tripId + "\n", "\"content\":\"Bonjour\"");
         }
@@ -122,6 +140,7 @@ class ChatWebSocketIntegrationTests {
 
     @Test
     void suspendedAccountCannotSendOnAnAlreadyOpenDiscussion() throws Exception {
+        // Arrange
         Member driver = data.member();
         Member passenger = data.member();
         long tripId = data.trip(driver, TripStatus.OPEN);
@@ -136,8 +155,10 @@ class ChatWebSocketIntegrationTests {
             awaitSubscriptions(tripId, 2);
 
             adminService.suspend(passenger.id());
+            // Act
             passengerSocket.sendMessage(tripId);
 
+            // Assert
             assertThat(passengerSocket.receive()).startsWith("ERROR\n").contains("Compte suspendu");
             assertThat(driverSocket.poll(Duration.ofSeconds(1))).as("message diffusé au conducteur").isNull();
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM messages WHERE trip_id = ?", Integer.class, tripId))
@@ -147,6 +168,7 @@ class ChatWebSocketIntegrationTests {
 
     @Test
     void suspendedAccountCannotSubscribeWithAnOpenConnection() throws Exception {
+        // Arrange
         Member passenger = data.member();
         long tripId = data.trip(data.member(), TripStatus.OPEN);
         data.confirm(tripId, passenger);
@@ -155,8 +177,10 @@ class ChatWebSocketIntegrationTests {
             assertThat(socket.receive()).startsWith("CONNECTED\n");
 
             adminService.suspend(passenger.id());
+            // Act
             socket.subscribe(tripId);
 
+            // Assert
             assertThat(socket.receive()).startsWith("ERROR\n").contains("Compte suspendu");
         }
     }
