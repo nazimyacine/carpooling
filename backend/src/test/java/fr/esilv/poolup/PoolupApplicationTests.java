@@ -29,6 +29,7 @@ class PoolupApplicationTests {
 
     @Test
     void contextLoadsOnPostgres16WithFlywayMigrations() throws Exception {
+        // Assert
         try (Connection connection = dataSource.getConnection()) {
             assertThat(connection.getMetaData().getDatabaseProductName()).isEqualTo("PostgreSQL");
             assertThat(connection.getMetaData().getDatabaseMajorVersion()).isEqualTo(16);
@@ -44,6 +45,7 @@ class PoolupApplicationTests {
 
     @Test
     void citiesAreLoadedByFlyway() {
+        // Assert
         assertThat(jdbcTemplate.queryForList("SELECT name FROM cities", String.class))
                 .contains("Paris", "La Défense", "Lille", "Lyon", "Rouen")
                 .doesNotHaveDuplicates();
@@ -51,8 +53,10 @@ class PoolupApplicationTests {
 
     @Test
     void schemaConstraintsRejectInvalidData() throws Exception {
+        // Arrange
         String sql = new ClassPathResource("db/schema_assertions.sql")
                 .getContentAsString(StandardCharsets.UTF_8);
+        // Act & Assert
         // Execute the entire script: its PostgreSQL function contains internal semicolons.
         // The script owns its transaction and rolls back all fixtures.
         try (Connection connection = dataSource.getConnection();
