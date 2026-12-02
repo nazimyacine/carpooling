@@ -30,6 +30,7 @@ class TripCompletionJobTests {
 
     @Test
     void departedOpenAndFullTripsBecomeCompleted() {
+        // Arrange
         long driver = insertDriver();
         long departedOpen = insertTrip(driver, "OPEN", "-2 hours", 3);
         long departedFull = insertTrip(driver, "FULL", "-1 day", 0);
@@ -37,8 +38,10 @@ class TripCompletionJobTests {
         long upcomingOpen = insertTrip(driver, "OPEN", "+2 hours", 3);
         long upcomingFull = insertTrip(driver, "FULL", "+1 day", 0);
 
+        // Act
         job.completeDepartedTrips();
 
+        // Assert
         assertThat(status(departedOpen)).isEqualTo("COMPLETED");
         assertThat(status(departedFull)).isEqualTo("COMPLETED");
         assertThat(status(departedCancelled)).isEqualTo("CANCELLED");
@@ -48,14 +51,18 @@ class TripCompletionJobTests {
 
     @Test
     void runningTheJobTwiceChangesNothingMore() {
+        // Arrange
         long trip = insertTrip(insertDriver(), "OPEN", "-3 hours", 3);
+        // Act
         job.completeDepartedTrips();
         job.completeDepartedTrips();
+        // Assert
         assertThat(status(trip)).isEqualTo("COMPLETED");
     }
 
     @Test
     void jobIsScheduledEveryNightAtThreeInParis() {
+        // Assert
         assertThat(scheduledTasks.getScheduledTasks())
                 .map(scheduled -> scheduled.getTask())
                 .filteredOn(CronTask.class::isInstance)

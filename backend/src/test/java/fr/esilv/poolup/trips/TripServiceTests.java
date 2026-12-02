@@ -50,6 +50,7 @@ class TripServiceTests {
 
     @Test
     void publishesValidTripWithAllSeatsAvailable() {
+        // Arrange
         when(users.findById(DRIVER_ID)).thenReturn(Optional.of(driver()));
         stubCities();
         when(trips.save(any(Trip.class))).thenAnswer(call -> call.getArgument(0));
@@ -58,8 +59,10 @@ class TripServiceTests {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             assertThat(factory.getValidator().validate(request)).isEmpty();
         }
+        // Act
         TripResponse response = service.publish(DRIVER_ID, request);
 
+        // Assert
         assertThat(response.status()).isEqualTo(TripStatus.OPEN);
         assertThat(response.seatsTotal()).isEqualTo(3);
         assertThat(response.seatsAvailable()).isEqualTo(3);
@@ -69,23 +72,29 @@ class TripServiceTests {
 
     @Test
     void rejectsIdenticalCitiesBeforeSaving() {
+        // Arrange
         when(users.findById(DRIVER_ID)).thenReturn(Optional.of(driver()));
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.publish(DRIVER_ID, request(DEPARTURE_ID, 3)))
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        // Assert
         verifyNoInteractions(cities, trips);
     }
 
     @Test
     void rejectsAnUnknownCityBeforeSaving() {
+        // Arrange
         when(users.findById(DRIVER_ID)).thenReturn(Optional.of(driver()));
         when(cities.findById(DEPARTURE_ID)).thenReturn(Optional.empty());
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.publish(DRIVER_ID, request(ARRIVAL_ID, 3)))
                 .withMessage("Ville inconnue : " + DEPARTURE_ID + ".")
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        // Assert
         verifyNoInteractions(trips);
     }
 
@@ -102,8 +111,10 @@ class TripServiceTests {
     @ParameterizedTest
     @MethodSource("invalidPublicationFields")
     void validatesPublicationRequestWithoutSpring(Instant date, int seats, BigDecimal price, String invalidField) {
+        // Arrange
         // The controller applies these Bean Validation constraints before invoking TripService.
         TripRequest request = new TripRequest(DEPARTURE_ID, ARRIVAL_ID, "Gare", date, seats, price, null);
+        // Act & Assert
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             assertThat(factory.getValidator().validate(request))
                     .extracting(violation -> violation.getPropertyPath().toString())
@@ -113,12 +124,15 @@ class TripServiceTests {
 
     @Test
     void refusesToRemoveBookedSeats() {
+        // Arrange
         Trip trip = tripWithTwoSeatsBooked();
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.update(TRIP_ID, DRIVER_ID, request(ARRIVAL_ID, 1)))
                 .withMessageContaining("2 place(s) sont déjà réservées")
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        // Assert
         assertThat(trip.getSeatsTotal()).isEqualTo(3);
         assertThat(trip.getSeatsBooked()).isEqualTo(2);
         verifyNoInteractions(cities);
@@ -126,11 +140,14 @@ class TripServiceTests {
 
     @Test
     void canReduceCapacityToExactlyTheNumberOfBookedSeats() {
+        // Arrange
         tripWithTwoSeatsBooked();
         stubCities();
 
+        // Act
         TripResponse response = service.update(TRIP_ID, DRIVER_ID, request(ARRIVAL_ID, 2));
 
+        // Assert
         assertThat(response.seatsTotal()).isEqualTo(2);
         assertThat(response.seatsBooked()).isEqualTo(2);
         assertThat(response.seatsAvailable()).isZero();
@@ -139,21 +156,27 @@ class TripServiceTests {
 
     @Test
     void onlyTheOwnerCanModifyTheTrip() {
+        // Arrange
         Trip trip = tripWithTwoSeatsBooked();
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.update(TRIP_ID, DRIVER_ID + 1, request(ARRIVAL_ID, 2)))
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        // Assert
         assertThat(trip.getSeatsTotal()).isEqualTo(3);
         verifyNoInteractions(cities);
     }
 
     @Test
     void cancellingTripCancelsConfirmedBookingsAndFreesEverySeat() {
+        // Arrange
         Trip trip = tripWithTwoSeatsBooked();
 
+        // Act
         TripResponse response = service.cancel(TRIP_ID, DRIVER_ID);
 
+        // Assert
         var order = inOrder(trips);
         order.verify(trips).findByIdForUpdate(TRIP_ID);
         order.verify(trips).cancelConfirmedBookings(TRIP_ID);
@@ -164,11 +187,14 @@ class TripServiceTests {
 
     @Test
     void nonOwnerCannotCancelTripOrItsBookings() {
+        // Arrange
         Trip trip = tripWithTwoSeatsBooked();
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.cancel(TRIP_ID, DRIVER_ID + 1))
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        // Assert
         verify(trips, never()).cancelConfirmedBookings(TRIP_ID);
         assertThat(trip.getStatus()).isEqualTo(TripStatus.OPEN);
     }
