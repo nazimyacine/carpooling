@@ -1,0 +1,57 @@
+<h1>Utilisateurs</h1>
+<form class="admin-search" role="search" (ngSubmit)="search()">
+  <div class="workspace-field">
+    <label for="user-query">Nom ou e-mail</label>
+    <input id="user-query" name="query" type="search" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)">
+  </div>
+  <button type="submit" class="primary" [disabled]="loading()">Rechercher</button>
+</form>
+@if (error()) { <p class="error-summary" role="alert">{{ error() }}</p> }
+@if (feedback()) { <p class="notice" role="status">{{ feedback() }}</p> }
+@if (loading()) {
+  <p role="status">Chargement des utilisateurs…</p>
+} @else {
+  <ul class="workspace-list">
+    @for (user of users(); track user.id) {
+      <li class="workspace-card">
+        <div class="result-card">
+          <div>
+            <h3>{{ fullName(user) }}</h3>
+            <p>{{ user.email }}</p>
+            <p>{{ user.role === 'ADMIN' ? 'Administrateur' : 'Utilisateur' }} · Inscrit le {{ dateLabel(user.createdAt) }}</p>
+          </div>
+          <div class="result-meta">
+            <strong [class.status-cancelled]="user.status === 'SUSPENDED'">{{ user.status === 'SUSPENDED' ? 'Suspendu' : 'Actif' }}</strong>
+            @if (user.role !== 'ADMIN') {
+              <div class="workspace-actions">
+                @if (user.status === 'SUSPENDED') {
+                  <button type="button" class="secondary" [disabled]="busy()" (click)="ask(user, 'reactivate')">Réactiver</button>
+                } @else {
+                  <button type="button" class="secondary status-cancelled" [disabled]="busy()" (click)="ask(user, 'suspend')">Suspendre</button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+        @if (isConfirming(user, 'suspend') || isConfirming(user, 'reactivate')) {
+          <div class="cancel-panel">
+            <p>
+              @if (isConfirming(user, 'suspend')) {
+                Suspendre {{ fullName(user) }} ? Le compte ne pourra plus se connecter, et sa session en cours sera refusée.
+              } @else {
+                Réactiver {{ fullName(user) }} ? Le compte pourra de nouveau se connecter.
+              }
+            </p>
+            <div class="workspace-actions">
+              <button type="button" class="secondary" [disabled]="busy()" (click)="confirming.set(null)">Annuler</button>
+              <button type="button" class="secondary" [class.status-cancelled]="isConfirming(user, 'suspend')" [disabled]="busy()" (click)="confirm(user)">
+                {{ busy() ? 'Enregistrement…' : isConfirming(user, 'suspend') ? 'Confirmer la suspension' : 'Confirmer la réactivation' }}
+              </button>
+            </div>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+  @if (!users().length) { <p>Aucun utilisateur trouvé.</p> }
+}
