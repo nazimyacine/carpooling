@@ -58,15 +58,19 @@ describe('Espace passager', () => {
   afterEach(() => http.verify());
 
   it('affiche la moyenne et le nombre de notes sur le profil', async () => {
+    // Arrange
     TestBed.inject(AuthService).user.set({ id: 21, firstName: 'Léa' });
+    // Act
     const harness = await RouterTestingHarness.create('/profil');
     http.expectOne('/api/users/21/ratings').flush({ averageScore: 4.5, totalRatings: 2 });
     harness.detectChanges();
 
+    // Assert
     expect(harness.routeNativeElement?.textContent).toContain('4.5 / 5 (2 avis)');
   });
 
   it('propose une note uniquement pour un conducteur pas encore noté et enregistre la note', async () => {
+    // Arrange
     TestBed.inject(AuthService).user.set({ id: 21 });
     const harness = await RouterTestingHarness.create('/passenger/reservations');
     const completed = { ...trip, departureAt: '2000-01-01T10:00:00Z', status: 'COMPLETED' };
@@ -83,10 +87,12 @@ describe('Espace passager', () => {
     http.expectNone('/api/trips/13/ratings');
     harness.detectChanges();
 
+    // Assert
     const root = harness.routeNativeElement!;
     const buttons = Array.from(root.querySelectorAll('button'))
       .filter(button => button.textContent?.includes('Noter le conducteur'));
     expect(buttons).toHaveLength(1);
+    // Act
     buttons[0].click();
     harness.detectChanges();
 
@@ -94,58 +100,74 @@ describe('Espace passager', () => {
     score.selectedIndex = 5;
     score.dispatchEvent(new Event('change'));
     root.querySelector('app-rating-form form')?.dispatchEvent(new Event('submit'));
+    // Assert
     const request = http.expectOne('/api/trips/10/ratings');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(expect.objectContaining({ ratedUserId: 20, score: 5 }));
+    // Act
     request.flush({ id: 1, raterId: 21, ratedId: 20, score: 5 });
     harness.detectChanges();
+    // Assert
     expect(root.textContent).toContain('Note enregistrée.');
     expect(root.textContent).not.toContain('Noter le conducteur');
   });
 
   it('charges les villes et transmet les trois filtres à la recherche, puis affiche liste et carte', async () => {
+    // Arrange
     const harness = await RouterTestingHarness.create('/passenger');
     http.expectOne('/api/cities').flush([paris, lille]);
     http.expectOne('/api/trips').flush([]);
     harness.detectChanges();
 
+    // Assert
     const root = harness.routeNativeElement!;
     expect(root.querySelector('#departure')?.textContent).toContain('Paris');
+    // Act
     const page = harness.routeDebugElement!.componentInstance as TripSearch;
     page.form.setValue({ departureCityId: 1, arrivalCityId: 2, date: '2099-12-04' });
     root.querySelector('form')?.dispatchEvent(new Event('submit'));
     await harness.fixture.whenStable();
+    // Assert
     const search = http.expectOne(request => request.url === '/api/trips');
     expect(search.request.params.get('departureCityId')).toBe('1');
     expect(search.request.params.get('arrivalCityId')).toBe('2');
     expect(search.request.params.get('date')).toBe('2099-12-04');
+    // Act
     search.flush([trip]);
     harness.detectChanges();
+    // Assert
     expect(root.textContent).toContain('Paris → Lille');
     expect(root.querySelector('app-trip-map')?.textContent).toContain('1 trajet');
   });
 
   it('affiche la note et le conflit sur la dernière place, puis actualise la disponibilité', async () => {
+    // Arrange
     const harness = await RouterTestingHarness.create('/passenger/trajets/10');
     http.expectOne('/api/trips/10').flush(trip);
     http.expectOne('/api/users/20/ratings').flush({ averageScore: 4.5, totalRatings: 2 });
     harness.detectChanges();
 
+    // Assert
     const root = harness.routeNativeElement!;
     expect(root.textContent).toContain('Peugeot 208');
     expect(root.textContent).toContain('4.5 / 5');
+    // Act
     root.querySelector('form')?.dispatchEvent(new Event('submit'));
+    // Assert
     const request = http.expectOne('/api/trips/10/bookings');
     expect(request.request.body).toEqual({ seats: 1 });
+    // Act
     request.flush({ detail: 'Plus assez de places disponibles sur ce trajet.' }, { status: 409, statusText: 'Conflict' });
     http.expectOne('/api/trips/10').flush({ ...trip, seatsAvailable: 0, status: 'FULL' });
     harness.detectChanges();
+    // Assert
     expect(root.querySelector('[role=alert]')?.textContent).toContain('Plus assez de places');
     expect(root.textContent).toContain('Ce trajet est complet.');
     expect(root.querySelector('button[type=submit]')).toBeNull();
   });
 
   it('distingue les trois groupes et déplace une réservation dans les annulées', async () => {
+    // Arrange
     const harness = await RouterTestingHarness.create('/passenger/reservations');
     const confirmed = { id: 31, seats: 1, status: 'CONFIRMED', trip };
     http.expectOne('/api/bookings/mine').flush([
@@ -155,15 +177,20 @@ describe('Espace passager', () => {
     ]);
     harness.detectChanges();
 
+    // Assert
     const root = harness.routeNativeElement!;
     const groups = root.querySelectorAll('section');
     expect(Array.from(groups, section => section.querySelector('h2')?.textContent)).toEqual(['À venir', 'Passées', 'Annulées']);
     expect(groups[2].textContent).toContain('Annulée par le conducteur');
+    // Act
     groups[0].querySelector('button')?.click();
+    // Assert
     const cancel = http.expectOne('/api/bookings/31/cancel');
     expect(cancel.request.method).toBe('POST');
+    // Act
     cancel.flush({ ...confirmed, status: 'CANCELLED' });
     harness.detectChanges();
+    // Assert
     expect(groups[0].textContent).toContain('Aucune réservation à venir');
     expect(groups[2].querySelectorAll('li')).toHaveLength(2);
   });
