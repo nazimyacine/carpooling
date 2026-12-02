@@ -41,6 +41,7 @@ class CityIntegrationTests {
 
     @Test
     void authenticatedUserGetsAllReferenceCitiesSortedByNameWithCoordinates() throws Exception {
+        // Arrange
         String registration = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -58,18 +59,21 @@ class CityIntegrationTests {
         assertThat(expected).isNotEmpty();
         assertThat(expected).extracting(CityResponse::name).contains("Paris", "La Défense");
 
+        // Act
         String response = mockMvc.perform(get("/api/cities")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andReturn().getResponse().getContentAsString();
 
+        // Assert
         assertThat(objectMapper.readTree(response))
                 .isEqualTo(objectMapper.readTree(objectMapper.writeValueAsString(expected)));
     }
 
     @Test
     void anonymousRequestIsRejected() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/api/cities"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
@@ -77,6 +81,7 @@ class CityIntegrationTests {
 
     @Test
     void invalidTokenIsRejected() throws Exception {
+        // Act & Assert
         mockMvc.perform(get("/api/cities")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
                 .andExpect(status().isUnauthorized())
