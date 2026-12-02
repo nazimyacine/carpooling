@@ -4,8 +4,7 @@
 
 ## Discussion en direct (WebSocket)
 
-- **Un abonnement déjà ouvert n'est pas coupé quand les droits changent.** Les droits sont vérifiés à la connexion (jeton), à chaque nouvel abonnement à la discussion d'un trajet et à chaque envoi de message (`ChatChannelInterceptor`). Si la réservation d'un passager est annulée pendant qu'il a la discussion ouverte, il continue de recevoir les nouveaux messages jusqu'à sa déconnexion (fermeture de la page ou rechargement). Il ne peut plus en envoyer, et il ne peut plus rouvrir la discussion.
-- **Compte suspendu pendant une discussion ouverte** : ses requêtes REST sont refusées dès la suivante, mais sa connexion WebSocket déjà ouverte reste valable jusqu'à la déconnexion. Il peut continuer à recevoir **et à envoyer** des messages sur les trajets où il a toujours une réservation confirmée, car l'envoi revérifie la réservation mais pas le statut du compte. Une nouvelle connexion lui est refusée.
+- **Un abonnement déjà ouvert continue de recevoir les messages quand les droits changent.** Les droits sont vérifiés à la connexion (jeton), puis à chaque nouvel abonnement et à chaque envoi (`ChatChannelInterceptor`) : appartenance au trajet **et** compte toujours actif. Si la réservation d'un passager est annulée, ou si son compte est suspendu, pendant qu'il a la discussion ouverte, il ne peut plus envoyer de message ni se réabonner, mais il continue de **recevoir** les nouveaux messages jusqu'à sa déconnexion (fermeture de la page ou rechargement). Couper cette réception demanderait de filtrer chaque message sortant par destinataire, ce qui n'est pas fait.
 
 ## Spec OpenAPI (relevés lors de la génération du client)
 

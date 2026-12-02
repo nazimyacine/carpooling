@@ -17,6 +17,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 
 import fr.esilv.poolup.common.ApiException;
+import fr.esilv.poolup.users.UserRepository;
+import fr.esilv.poolup.users.UserStatus;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +31,7 @@ class ChatChannelInterceptor implements ChannelInterceptor {
 
     private final JwtDecoder jwtDecoder;
     private final MessageService messageService;
+    private final UserRepository userRepository;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -61,6 +64,11 @@ class ChatChannelInterceptor implements ChannelInterceptor {
 
     private void authorize(StompHeaderAccessor headers, Pattern destinationPattern) {
         Long userId = ChatWebSocketController.requireUserId(headers.getUser());
+        // The token was checked at CONNECT, but the account may have been suspended since:
+        // every SUBSCRIBE and SEND re-reads its status (one primary-key lookup).
+        if (!userRepository.existsByIdAndStatus(userId, UserStatus.ACTIVE)) {
+            throw new MessagingException("Compte suspendu : action refusée.");
+        }
         String destination = headers.getDestination();
         Matcher matcher = destinationPattern.matcher(destination == null ? "" : destination);
         if (!matcher.matches()) {

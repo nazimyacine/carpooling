@@ -24,6 +24,7 @@ import org.springframework.messaging.support.MessageBuilder;
 import fr.esilv.poolup.TestcontainersConfiguration;
 import fr.esilv.poolup.TripTestData;
 import fr.esilv.poolup.TripTestData.Member;
+import fr.esilv.poolup.admin.AdminService;
 import fr.esilv.poolup.auth.JwtService;
 import fr.esilv.poolup.trips.TripStatus;
 import fr.esilv.poolup.users.UserRepository;
@@ -45,6 +46,8 @@ class ChatWebSocketIntegrationTests {
     private JwtService jwtService;
     @Autowired
     private SimpleBrokerMessageHandler broker;
+    @Autowired
+    private AdminService adminService;
 
     private TripTestData data;
 
@@ -110,15 +113,60 @@ class ChatWebSocketIntegrationTests {
             socket.connect(passenger.authorization());
             assertThat(socket.receive()).startsWith("CONNECTED\n");
             socket.subscribe(tripId);
-            SimpMessageHeaderAccessor headers = SimpMessageHeaderAccessor.create(SimpMessageType.MESSAGE);
-            headers.setDestination("/topic/trips/" + tripId);
-            var message = MessageBuilder.createMessage(new byte[0], headers.getMessageHeaders());
-            await().atMost(Duration.ofSeconds(5)).until(
-                    () -> !broker.getSubscriptionRegistry().findSubscriptions(message).isEmpty());
+            awaitSubscriptions(tripId, 1);
             socket.sendMessage(tripId);
             assertThat(socket.receive()).startsWith("MESSAGE\n")
                     .contains("destination:/topic/trips/" + tripId + "\n", "\"content\":\"Bonjour\"");
         }
+    }
+
+    @Test
+    void suspendedAccountCannotSendOnAnAlreadyOpenDiscussion() throws Exception {
+        Member driver = data.member();
+        Member passenger = data.member();
+        long tripId = data.trip(driver, TripStatus.OPEN);
+        data.confirm(tripId, passenger);
+        try (StompSocket driverSocket = openSocket(); StompSocket passengerSocket = openSocket()) {
+            driverSocket.connect(driver.authorization());
+            assertThat(driverSocket.receive()).startsWith("CONNECTED\n");
+            driverSocket.subscribe(tripId);
+            passengerSocket.connect(passenger.authorization());
+            assertThat(passengerSocket.receive()).startsWith("CONNECTED\n");
+            passengerSocket.subscribe(tripId);
+            awaitSubscriptions(tripId, 2);
+
+            adminService.suspend(passenger.id());
+            passengerSocket.sendMessage(tripId);
+
+            assertThat(passengerSocket.receive()).startsWith("ERROR\n").contains("Compte suspendu");
+            assertThat(driverSocket.poll(Duration.ofSeconds(1))).as("message diffusé au conducteur").isNull();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM messages WHERE trip_id = ?", Integer.class, tripId))
+                    .isZero();
+        }
+    }
+
+    @Test
+    void suspendedAccountCannotSubscribeWithAnOpenConnection() throws Exception {
+        Member passenger = data.member();
+        long tripId = data.trip(data.member(), TripStatus.OPEN);
+        data.confirm(tripId, passenger);
+        try (StompSocket socket = openSocket()) {
+            socket.connect(passenger.authorization());
+            assertThat(socket.receive()).startsWith("CONNECTED\n");
+
+            adminService.suspend(passenger.id());
+            socket.subscribe(tripId);
+
+            assertThat(socket.receive()).startsWith("ERROR\n").contains("Compte suspendu");
+        }
+    }
+
+    private void awaitSubscriptions(long tripId, int expected) {
+        SimpMessageHeaderAccessor headers = SimpMessageHeaderAccessor.create(SimpMessageType.MESSAGE);
+        headers.setDestination("/topic/trips/" + tripId);
+        var message = MessageBuilder.createMessage(new byte[0], headers.getMessageHeaders());
+        await().atMost(Duration.ofSeconds(5)).until(
+                () -> broker.getSubscriptionRegistry().findSubscriptions(message).size() == expected);
     }
 
     private StompSocket openSocket() throws Exception {
@@ -167,6 +215,10 @@ class ChatWebSocketIntegrationTests {
 
         void send(String frame) throws Exception {
             socket.sendText(frame + '\0', true).get(5, TimeUnit.SECONDS);
+        }
+
+        String poll(Duration timeout) throws InterruptedException {
+            return frames.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
         }
 
         String receive() throws InterruptedException {
