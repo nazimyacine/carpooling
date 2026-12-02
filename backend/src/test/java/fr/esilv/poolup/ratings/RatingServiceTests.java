@@ -48,80 +48,98 @@ class RatingServiceTests {
     @ParameterizedTest
     @EnumSource(value = TripStatus.class, names = "COMPLETED", mode = EnumSource.Mode.EXCLUDE)
     void onlyCompletedTripsCanBeRated(TripStatus status) {
+        // Arrange
         stubStatus(status);
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.createRating(TRIP_ID, PASSENGER_ID, request(DRIVER_ID)))
                 .withMessageContaining("trajet terminé")
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        // Assert
         verifyNoInteractions(users, bookings, ratings);
     }
 
     @ParameterizedTest
     @CsvSource({"20, 22", "22, 20"})
     void rejectsRatingsBetweenDriverAndUnconfirmedUser(long raterId, long ratedId) {
+        // Arrange
         completedTripWithDriver();
         stubUser(raterId);
         stubUser(ratedId);
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.createRating(TRIP_ID, raterId, request(ratedId)))
                 .withMessageContaining("n'avez pas voyagé")
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        // Assert
         verify(bookings).existsByTripIdAndPassengerIdAndStatus(TRIP_ID, OTHER_ID, BookingStatus.CONFIRMED);
         verify(ratings, never()).saveAndFlush(any(Rating.class));
     }
 
     @Test
     void confirmedPassengerCannotRateAnotherPassenger() {
+        // Arrange
         completedTripWithDriver();
         stubUser(PASSENGER_ID);
         stubUser(OTHER_ID);
         confirmed(PASSENGER_ID);
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.createRating(TRIP_ID, PASSENGER_ID, request(OTHER_ID)))
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        // Assert
         verify(ratings, never()).saveAndFlush(any(Rating.class));
     }
 
     @Test
     void rejectsSelfRating() {
+        // Arrange
         stubStatus(TripStatus.COMPLETED);
         stubUser(DRIVER_ID);
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.createRating(TRIP_ID, DRIVER_ID, request(DRIVER_ID)))
                 .withMessageContaining("soi-même")
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        // Assert
         verifyNoInteractions(ratings, bookings);
     }
 
     @Test
     void rejectsSecondRatingForSameTripAndPair() {
+        // Arrange
         stubStatus(TripStatus.COMPLETED);
         stubUser(PASSENGER_ID);
         stubUser(DRIVER_ID);
         when(ratings.existsByTripIdAndRaterIdAndRatedId(TRIP_ID, PASSENGER_ID, DRIVER_ID)).thenReturn(true);
 
+        // Act & Assert
         assertThatExceptionOfType(ApiException.class)
                 .isThrownBy(() -> service.createRating(TRIP_ID, PASSENGER_ID, request(DRIVER_ID)))
                 .withMessageContaining("déjà noté")
                 .satisfies(error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        // Assert
         verify(ratings, never()).saveAndFlush(any(Rating.class));
     }
 
     @ParameterizedTest
     @CsvSource({"20, 21", "21, 20"})
     void driverAndConfirmedPassengerCanRateEachOther(long raterId, long ratedId) {
+        // Arrange
         completedTripWithDriver();
         stubUser(raterId);
         stubUser(ratedId);
         confirmed(PASSENGER_ID);
         when(ratings.saveAndFlush(any(Rating.class))).thenAnswer(call -> call.getArgument(0));
 
+        // Act
         RatingResponse response = service.createRating(TRIP_ID, raterId, request(ratedId));
 
+        // Assert
         assertThat(response.tripId()).isEqualTo(TRIP_ID);
         assertThat(response.raterId()).isEqualTo(raterId);
         assertThat(response.ratedId()).isEqualTo(ratedId);

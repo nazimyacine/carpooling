@@ -57,18 +57,22 @@ class RatingIntegrationTests {
     @ParameterizedTest
     @EnumSource(value = TripStatus.class, names = {"OPEN", "FULL", "CANCELLED"})
     void ratingRequiresCompletedTrip(TripStatus tripStatus) throws Exception {
+        // Arrange
         long tripId = data.trip(driver, tripStatus);
         data.confirm(tripId, passenger);
+        // Act & Assert
         rate(tripId, passenger, driver).andExpect(status().isConflict());
     }
 
     @Test
     void ratingRequiresHavingTravelledTogether() throws Exception {
+        // Arrange
         long tripId = completedTrip();
         Member outsider = data.member();
         Member otherPassenger = data.member();
         data.confirm(tripId, otherPassenger);
 
+        // Act & Assert
         rate(tripId, outsider, driver).andExpect(status().isForbidden());
         rate(tripId, driver, outsider).andExpect(status().isForbidden());
         rate(tripId, passenger, otherPassenger).andExpect(status().isForbidden());
@@ -76,19 +80,24 @@ class RatingIntegrationTests {
 
     @Test
     void cannotRateYourself() throws Exception {
+        // Act & Assert
         rate(completedTrip(), passenger, passenger).andExpect(status().isConflict());
     }
 
     @Test
     void cannotRateSamePersonTwiceForSameTrip() throws Exception {
+        // Arrange
         long tripId = completedTrip();
+        // Act & Assert
         rate(tripId, passenger, driver).andExpect(status().isCreated());
         rate(tripId, passenger, driver).andExpect(status().isConflict());
     }
 
     @Test
     void driverAndConfirmedPassengerCanRateEachOther() throws Exception {
+        // Arrange
         long tripId = completedTrip();
+        // Act & Assert
         rate(tripId, passenger, driver).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.raterId").value(passenger.id()))
                 .andExpect(jsonPath("$.ratedId").value(driver.id()));
@@ -104,6 +113,7 @@ class RatingIntegrationTests {
 
     @Test
     void driverListsOnlyConfirmedPassengersTheyHaveNotRatedYet() throws Exception {
+        // Arrange
         long tripId = completedTrip();
         Member alreadyRated = data.member();
         data.confirm(tripId, alreadyRated);
@@ -114,6 +124,7 @@ class RatingIntegrationTests {
                 VALUES (?, ?, 1, 'CANCELLED', CURRENT_TIMESTAMP)
                 """, tripId, cancelled.id());
 
+        // Act & Assert
         candidates(tripId, driver).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].userId").value(passenger.id()))
@@ -127,7 +138,9 @@ class RatingIntegrationTests {
 
     @Test
     void onlyDriverOfCompletedTripCanListRatingCandidates() throws Exception {
+        // Arrange
         long tripId = completedTrip();
+        // Act & Assert
         mockMvc.perform(get("/api/trips/{tripId}/rating-candidates", tripId))
                 .andExpect(status().isUnauthorized());
         candidates(tripId, passenger).andExpect(status().isForbidden());
@@ -155,6 +168,7 @@ class RatingIntegrationTests {
 
     @Test
     void ratingCreationRequiresAuthentication() throws Exception {
+        // Act & Assert
         mockMvc.perform(post("/api/trips/1/ratings")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"score\":5,\"ratedUserId\":2}"))
@@ -163,8 +177,10 @@ class RatingIntegrationTests {
 
     @Test
     void unknownTripReturnsNotFoundWhenCreatingRating() throws Exception {
+        // Arrange
         String token = registerAndLogin("rating-unknown-" + UUID.randomUUID() + "@test.poolup.fr");
 
+        // Act & Assert
         mockMvc.perform(post("/api/trips/999999/ratings")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -174,8 +190,10 @@ class RatingIntegrationTests {
 
     @Test
     void userRatingsSummaryReturnsZeroesForUnknownUser() throws Exception {
+        // Arrange
         String token = registerAndLogin("rating-summary-" + UUID.randomUUID() + "@test.poolup.fr");
 
+        // Act & Assert
         mockMvc.perform(get("/api/users/999999/ratings")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
