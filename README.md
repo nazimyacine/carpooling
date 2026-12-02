@@ -27,8 +27,9 @@ Un seul compte pour tout le monde : à la connexion, on choisit le mode **passag
 - On ne note que les personnes avec qui on a réellement voyagé, une seule fois par trajet
 
 **Administrateur**
-- Traiter les signalements des utilisateurs
-- Masquer un trajet, supprimer un message, suspendre un compte
+- Traiter les signalements des utilisateurs (résoudre, ou classer sans suite)
+- Supprimer un message signalé, suspendre ou réactiver un compte
+- Consulter tous les trajets, tous statuts confondus (lecture seule)
 
 ## Garanties
 
@@ -44,7 +45,7 @@ Un seul compte pour tout le monde : à la connexion, on choisit le mode **passag
 | Back | Java 21, Spring Boot 3, Spring Security (JWT), Spring Data JPA, WebSocket (STOMP) |
 | Base de données | PostgreSQL 16, migrations Flyway |
 | Front | Angular, Leaflet + OpenStreetMap pour la carte |
-| Tests | JUnit 5, Testcontainers (PostgreSQL réel) |
+| Tests | JUnit 5, Mockito, Testcontainers (PostgreSQL réel), JaCoCo ; Vitest (front) ; Playwright (bout en bout) |
 | Outillage | Docker Compose, GitHub Actions, Swagger (springdoc) |
 
 ## Organisation du dépôt
@@ -96,12 +97,7 @@ Front sur http://localhost:4200, qui relaie `/api/` et `/ws` vers le back lancé
 
 ### Lancer les tests
 
-```bash
-cd backend && ./mvnw verify                 # Docker doit tourner (Testcontainers)
-cd frontend && npm test -- --watch=false
-```
-
-`./mvnw verify` lance les tests unitaires et d'intégration (vrai PostgreSQL), produit le rapport de couverture JaCoCo (`backend/target/site/jacoco/index.html`) et réécrit `openapi/openapi.json` : le commiter avec le code quand l'API change.
+Voir la section [Tests](#tests) ci-dessous.
 
 ### Documentation de l'API
 
@@ -133,6 +129,46 @@ Chargés par le profil `demo` (activé dans Docker Compose), mot de passe `demo1
 | `paul@`, `max@` | | autres passagers |
 | `nina@demo.poolup.fr` | | compte suspendu (connexion refusée) |
 
+## Tests
+
+Chaque méthode de test suit la structure Arrange / Act / Assert (préparer, agir, vérifier), marquée par des commentaires `// Arrange`, `// Act`, `// Assert` (`// Act & Assert` quand l'appel et la vérification tiennent dans une même expression).
+
+| Type | Outils | Où | Ce qui est vérifié |
+|---|---|---|---|
+| Unitaires du back | JUnit 5 + Mockito | `backend/src/test/.../*ServiceTests.java` | Règles métier des services (réservation, trajets, notes) sans base ni contexte Spring |
+| Sans base | JUnit 5 + MockMvc autonome | `GlobalExceptionHandlerTests` | Format d'erreur commun et codes HTTP 400 / 403 / 404 / 409 / 500 |
+| Intégration du back | JUnit 5 + Testcontainers (PostgreSQL 16 réel) + MockMvc | `backend/src/test/.../*IntegrationTests.java`, `BookingConcurrencyTests`, `DemoDataTests`… | API de bout en bout côté serveur : sécurité JWT, droits, règles 1 à 7, test de concurrence (une place, deux réservations simultanées : 201 + 409), WebSocket STOMP, contraintes Flyway, spec OpenAPI |
+| Front | Vitest + jsdom (via `ng test`) | `frontend/src/**/*.spec.ts` | Écrans, intercepteur JWT, guards, client STOMP, avec l'API simulée |
+| Bout en bout | Playwright (Chromium) | `frontend/e2e/` | Parcours réels dans le navigateur contre la pile Docker et les données de démo : connexion, recherche + carte + réservation, discussion en direct entre deux navigateurs |
+
+### Lancer les tests
+
+```bash
+cd backend && ./mvnw verify                          # unitaires + intégration ; Docker doit tourner (Testcontainers)
+cd frontend && npm test -- --watch=false             # tests du front (Vitest)
+```
+
+`./mvnw verify` lance les tests unitaires et d'intégration (vrai PostgreSQL), produit le rapport de couverture JaCoCo et réécrit `openapi/openapi.json` : le commiter avec le code quand l'API change.
+
+**Couverture** : ouvrir `backend/target/site/jacoco/index.html` après `./mvnw verify` (couverture par module, par classe et ligne par ligne ; mesurée sur les tests unitaires et d'intégration, sans seuil bloquant).
+
+### Tests de bout en bout (Playwright)
+
+Ils ne font pas partie de `npm test` : ils demandent la pile Docker complète, repartie d'une base propre (les données de démo sont datées au chargement, « demain » = le lendemain du `docker compose up`).
+
+```bash
+docker compose down -v                               # efface la base locale
+docker compose up -d --build --wait                  # base, back et front, données de démo
+cd frontend
+npx playwright install chromium                      # une seule fois par poste
+npm run e2e                                          # 3 scénarios, sur http://localhost:8000
+```
+
+- Autre adresse : `E2E_BASE_URL=http://localhost:9000 npm run e2e`.
+- Le scénario de réservation annule avant et après lui la réservation de Max sur le trajet de Nazim : la suite peut être relancée sans recharger la base.
+- En cas d'échec : rapport HTML dans `frontend/e2e-report` (`npx playwright show-report e2e-report`), traces et captures dans `frontend/e2e-results`.
+- En CI, le workflow `.github/workflows/e2e.yml` fait la même chose à chaque push sur `main` : pile Docker montée dans le runner (base neuve), puis `npm run e2e`.
+
 ## Exigences du prof : comment elles sont remplies
 
 1. **Toute l'API REST est exposée en OpenAPI.** springdoc génère la spec depuis le code : chaque contrôleur et chaque endpoint sont décrits (résumé, `operationId`, codes de réponse, erreurs au format `ProblemDetail`, sécurité par jeton). Elle est servie sur `/v3/api-docs` avec Swagger UI, et exportée dans `openapi/openapi.json` à chaque `./mvnw verify` (test `OpenApiSpecExportTests`). Le test `OpenApiDocsIntegrationTests` vérifie que chaque endpoint y figure.
@@ -144,12 +180,17 @@ Chargés par le profil `demo` (activé dans Docker Compose), mot de passe `demo1
 Le dossier [`docs/`](docs/) contient :
 - [`conception.pdf`](docs/conception.pdf) : règles métier, architecture, modèle de données, parcours et cycle de vie d'un trajet
 - [`maquettes.pdf`](docs/maquettes.pdf) : maquettes de tous les écrans
+- [`avancement.md`](docs/avancement.md) : avancement étape par étape, qui a fait quoi
+- [`demo.md`](docs/demo.md) : scénario de la démo de soutenance
+- [`limites.md`](docs/limites.md) : limites connues et points volontairement hors périmètre
+
+Le dossier [`postman/`](postman/) contient la collection Postman de l'API (voir « Collection Postman »).
 
 ## Équipe
 
 | Nom | Rôle |
 |---|---|
-| MARSEILLE Baptiste | _À compléter_ |
-| PADELO Etienne | _À compléter_ |
-| MOUAKHAR Hela | _À compléter_ |
-| BOUGADOUM Nazim | _À compléter_ |
+| MARSEILLE Baptiste | Schéma de base (Flyway V1 et ses contraintes), discussion (REST et WebSocket STOMP sécurisé, règle 5), notes (règle 7) et leurs tests, écrans messages et notes |
+| PADELO Etienne | Villes et données de démo, module trajets (publier, chercher, modifier, annuler, passage automatique à « terminé »), administration (back et écrans), scénario de démo |
+| MOUAKHAR Hela | Socle de tests Testcontainers et CI GitHub Actions, villes, squelette Angular et connexion, client TypeScript généré, écrans passager et conducteur, tests unitaires des services et JaCoCo |
+| BOUGADOUM Nazim | Socle Spring Boot et gestion des erreurs, comptes et JWT, réservations sans surréservation et test de concurrence, OpenAPI (Swagger, export de la spec), Docker Compose, tests de bout en bout et collection Postman, coordination et documentation |
