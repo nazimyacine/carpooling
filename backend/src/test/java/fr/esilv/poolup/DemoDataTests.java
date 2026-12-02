@@ -35,6 +35,7 @@ class DemoDataTests {
 
     @Test
     void demoDataIsLoadedWithTheDemoProfile() {
+        // Assert
         assertThat(count("SELECT COUNT(*) FROM users WHERE email LIKE '%@demo.poolup.fr'")).isGreaterThan(0);
         assertThat(count("SELECT COUNT(*) FROM trips")).isGreaterThan(0);
         assertThat(count("SELECT COUNT(*) FROM bookings")).isGreaterThan(0);
@@ -47,14 +48,18 @@ class DemoDataTests {
 
     @Test
     void demoPasswordMatchesTheStoredHashes() {
+        // Arrange
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        // Act
         List<String> hashes = jdbcTemplate.queryForList(
                 "SELECT password_hash FROM users WHERE id IN (" + DEMO_USERS + ")", String.class);
+        // Assert
         assertThat(hashes).allSatisfy(hash -> assertThat(encoder.matches("demo1234", hash)).isTrue());
     }
 
     @Test
     void seatCountersMatchConfirmedBookings() {
+        // Assert
         // Rule 1: seats_available = seats_total - confirmed seats, FULL exactly when no seat is left.
         assertThat(count("""
                 SELECT COUNT(*) FROM trips t
@@ -68,6 +73,7 @@ class DemoDataTests {
 
     @Test
     void tripStatusesMatchDepartureDates() {
+        // Assert
         assertThat(count("""
                 SELECT COUNT(*) FROM trips
                 WHERE status IN ('OPEN', 'FULL') AND departure_at <= CURRENT_TIMESTAMP
@@ -80,6 +86,7 @@ class DemoDataTests {
 
     @Test
     void bookingsRespectBookingRules() {
+        // Assert
         // Rule 2: nobody books their own trip. Rule 6: a cancelled trip has no confirmed booking.
         assertThat(count("""
                 SELECT COUNT(*) FROM bookings b JOIN trips t ON t.id = b.trip_id
@@ -97,6 +104,7 @@ class DemoDataTests {
 
     @Test
     void messagesAreWrittenByTripParticipants() {
+        // Assert
         // Rule 5: only the driver and confirmed passengers take part in a trip discussion.
         assertThat(count("""
                 SELECT COUNT(*) FROM messages m JOIN trips t ON t.id = m.trip_id
@@ -108,6 +116,7 @@ class DemoDataTests {
 
     @Test
     void ratingsAreOnlyBetweenPeopleWhoTravelledTogether() {
+        // Assert
         // Rule 7: completed trip, between the driver and a confirmed passenger, in either direction.
         assertThat(count("""
                 SELECT COUNT(*) FROM ratings r JOIN trips t ON t.id = r.trip_id
@@ -122,6 +131,7 @@ class DemoDataTests {
 
     @Test
     void teamAccountsSupportTheDefenseScenario() {
+        // Assert
         // The four team members and the admin can sign in with the demo password
         assertThat(jdbcTemplate.queryForList("""
                 SELECT first_name || ' ' || last_name || ' ' || role FROM users
@@ -155,8 +165,10 @@ class DemoDataTests {
 
     @Test
     void reloadingTheScriptDoesNotDuplicateData() throws Exception {
+        // Arrange
         Map<String, Object> before = tableCounts();
         String sql = new ClassPathResource("db/demo/R__demo_data.sql").getContentAsString(StandardCharsets.UTF_8);
+        // Act
         // Same conditions as Flyway: the whole script in one transaction (its temp tables are dropped on commit).
         try (Connection connection = dataSource.getConnection();
                 var statement = connection.createStatement()) {
@@ -164,6 +176,7 @@ class DemoDataTests {
             statement.execute(sql);
             connection.commit();
         }
+        // Assert
         assertThat(tableCounts()).isEqualTo(before);
     }
 
