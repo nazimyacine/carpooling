@@ -79,6 +79,8 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // LIVE CODING : URLs de test accessibles sans jeton (avant la règle admin)
+                        .requestMatchers("/api/live/**", "/api/*/live/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer

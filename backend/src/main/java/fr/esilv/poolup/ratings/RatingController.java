@@ -93,4 +93,28 @@ public class RatingController {
     private static Long userId(Jwt jwt) {
         return Long.valueOf(jwt.getSubject());
     }
+
+    // ===== LIVE CODING : modèles à copier =====
+
+    // Sans paramètre : renvoie un simple texte
+    @io.swagger.v3.oas.annotations.Hidden
+    @org.springframework.web.bind.annotation.GetMapping("/live/ratings/test")
+    public String liveTest() {
+        return "test ratings OK";
+    }
+
+    // @PathVariable : lit une valeur dans l'URL
+    @io.swagger.v3.oas.annotations.Hidden
+    @org.springframework.web.bind.annotation.GetMapping("/live/ratings/echo/{id}")
+    public String liveEcho(@org.springframework.web.bind.annotation.PathVariable("id") String id) {
+        return "id reçu : " + id;
+    }
+
+    // @RequestBody : lit le JSON envoyé dans le corps de la requête
+    @io.swagger.v3.oas.annotations.Hidden
+    @org.springframework.web.bind.annotation.PostMapping("/live/ratings/body")
+    public java.util.Map<String, Object> liveBody(
+            @org.springframework.web.bind.annotation.RequestBody java.util.Map<String, Object> body) {
+        return java.util.Map.of("module", "ratings", "message", "texte reçu : " + body.get("texte"), "body", body);
+    }
 }

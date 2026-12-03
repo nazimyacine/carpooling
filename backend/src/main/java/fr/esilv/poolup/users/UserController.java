@@ -47,4 +47,28 @@ public class UserController {
     public UserResponse updateMe(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateProfile(Long.valueOf(jwt.getSubject()), request);
     }
+
+    // ===== LIVE CODING : modèles à copier =====
+
+    // Sans paramètre : renvoie un simple texte
+    @io.swagger.v3.oas.annotations.Hidden
+    @org.springframework.web.bind.annotation.GetMapping("/live/test")
+    public String liveTest() {
+        return "test users OK";
+    }
+
+    // @PathVariable : lit une valeur dans l'URL
+    @io.swagger.v3.oas.annotations.Hidden
+    @org.springframework.web.bind.annotation.GetMapping("/live/echo/{id}")
+    public String liveEcho(@org.springframework.web.bind.annotation.PathVariable("id") String id) {
+        return "id reçu : " + id;
+    }
+
+    // @RequestBody : lit le JSON envoyé dans le corps de la requête
+    @io.swagger.v3.oas.annotations.Hidden
+    @org.springframework.web.bind.annotation.PostMapping("/live/body")
+    public java.util.Map<String, Object> liveBody(
+            @org.springframework.web.bind.annotation.RequestBody java.util.Map<String, Object> body) {
+        return java.util.Map.of("module", "users", "message", "texte reçu : " + body.get("texte"), "body", body);
+    }
 }
