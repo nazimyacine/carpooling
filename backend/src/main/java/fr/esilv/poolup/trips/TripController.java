@@ -134,23 +134,18 @@ public class TripController {
         return Long.valueOf(jwt.getSubject());
     }
 
-    // ===== LIVE CODING : modèles à copier =====
-
-    // Sans paramètre : renvoie un simple texte
     @io.swagger.v3.oas.annotations.Hidden
     @org.springframework.web.bind.annotation.GetMapping("/live/test")
     public String liveTest() {
         return "test trips OK";
     }
 
-    // @PathVariable : lit une valeur dans l'URL
     @io.swagger.v3.oas.annotations.Hidden
     @org.springframework.web.bind.annotation.GetMapping("/live/echo/{id}")
     public String liveEcho(@org.springframework.web.bind.annotation.PathVariable("id") String id) {
         return "id reçu : " + id;
     }
 
-    // @RequestBody : lit le JSON envoyé dans le corps de la requête
     @io.swagger.v3.oas.annotations.Hidden
     @org.springframework.web.bind.annotation.PostMapping("/live/body")
     public java.util.Map<String, Object> liveBody(

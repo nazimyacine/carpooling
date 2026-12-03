@@ -33,7 +33,7 @@ import { apiError, departureLabel, driverLabel, tripLabel } from '../core/trip-d
       </ul>
       @if (!trips().length) { <p>Aucun trajet.</p> }
     }
-    <div class="live-test" style="margin-top: 2rem; font-size: .75rem; opacity: .6;">
+    <div class="live-test" hidden style="margin-top: 2rem; font-size: .75rem; opacity: .6;">
       Test
       <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testSimple()">simple</button>
       <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testPathVariable()">path variable</button>
@@ -70,23 +70,18 @@ export class AdminTrips {
     }
   }
 
-  // ===== LIVE CODING : modèles à copier =====
-
-  // Sans paramètre : GET qui renvoie un texte
   testSimple(): void {
     fetch('/api/admin/live/test')
       .then(response => response.text())
       .then(text => alert(text));
   }
 
-  // @PathVariable : la valeur est dans l'URL
   testPathVariable(): void {
     fetch('/api/admin/live/echo/42')
       .then(response => response.text())
       .then(text => alert(text));
   }
 
-  // @RequestBody : POST avec un corps JSON
   testBody(): void {
     fetch('/api/admin/live/body', {
       method: 'POST',

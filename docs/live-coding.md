@@ -35,7 +35,10 @@ Le reste de l'API est toujours protégé.
 | ReportController | `/api/reports/live/...` | (aucune) |
 | AdminController | `/api/admin/live/...` | signalements, utilisateurs, trajets (admin) |
 
-Dans chaque fichier, chercher `LIVE CODING`. Côté front : 3 petits boutons « Test » en bas de la page.
+Back : les 3 méthodes `liveTest`, `liveEcho`, `liveBody` à la fin de chaque contrôleur.
+Front : les 3 méthodes `testSimple`, `testPathVariable`, `testBody` à la fin du `.ts`, et en bas du template
+un `<div class="live-test" hidden>` avec 3 boutons **cachés**. Pour les afficher, enlever le mot `hidden`
+(le front se recharge tout seul) ; le remettre ensuite.
 
 ## Les 3 modèles côte à côte
 
