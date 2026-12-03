@@ -33,11 +33,10 @@ import { departureLabel, tripLabel } from '../core/trip-display';
       </nav>
       <router-outlet />
     </section>
-    <div class="live-test" hidden style="margin-top: 2rem; font-size: .75rem; opacity: .6;">
-      Test
-      <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testSimple()">simple</button>
-      <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testPathVariable()">path variable</button>
-      <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testBody()">body</button>
+    <div class="live-test" style="margin-top: 2rem; font-size: .75rem; opacity: .6;">
+      <button type="button" hidden style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testSimple()">simple</button>
+      <button type="button" hidden style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testPathVariable()">path variable</button>
+      <button type="button" hidden style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testBody()">body</button>
     </div>
   `,
   styles: `

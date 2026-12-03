@@ -37,8 +37,9 @@ Le reste de l'API est toujours protégé.
 
 Back : les 3 méthodes `liveTest`, `liveEcho`, `liveBody` à la fin de chaque contrôleur.
 Front : les 3 méthodes `testSimple`, `testPathVariable`, `testBody` à la fin du `.ts`, et en bas du template
-un `<div class="live-test" hidden>` avec 3 boutons **cachés**. Pour les afficher, enlever le mot `hidden`
-(le front se recharge tout seul) ; le remettre ensuite.
+un `<div class="live-test">` avec 3 boutons, **chacun caché** par son propre attribut `hidden`.
+Pour afficher un bouton, enlever le mot `hidden` sur ce bouton seulement (le front se recharge tout seul) ;
+les deux autres restent cachés. Remettre `hidden` ensuite.
 
 ## Les 3 modèles côte à côte
 
