@@ -68,4 +68,31 @@ export class MyBookings {
       error: error => this.error.set(apiError(error, 'Impossible d’annuler cette réservation.'))
     });
   }
+
+  // ===== LIVE CODING : modèles à copier =====
+
+  // Sans paramètre : GET qui renvoie un texte
+  testSimple(): void {
+    fetch('/api/live/bookings/test')
+      .then(response => response.text())
+      .then(text => alert(text));
+  }
+
+  // @PathVariable : la valeur est dans l'URL
+  testPathVariable(): void {
+    fetch('/api/live/bookings/echo/42')
+      .then(response => response.text())
+      .then(text => alert(text));
+  }
+
+  // @RequestBody : POST avec un corps JSON
+  testBody(): void {
+    fetch('/api/live/bookings/body', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texte: 'hello' })
+    })
+      .then(response => response.text())
+      .then(text => alert(text));
+  }
 }

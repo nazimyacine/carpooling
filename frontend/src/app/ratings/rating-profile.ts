@@ -27,6 +27,12 @@ import { AuthService } from '../core/auth.service';
         </section>
       }
     </div>
+    <div class="live-test" style="margin-top: 2rem; font-size: .75rem; opacity: .6;">
+      Test
+      <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testSimple()">simple</button>
+      <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testPathVariable()">path variable</button>
+      <button type="button" style="width: auto; padding: 2px 8px; font-size: .75rem;" (click)="testBody()">body</button>
+    </div>
   `,
 })
 export class RatingProfile {
@@ -45,5 +51,32 @@ export class RatingProfile {
       next: summary => this.rating.set(summary),
       error: () => this.unavailable.set(true),
     });
+  }
+
+  // ===== LIVE CODING : modèles à copier =====
+
+  // Sans paramètre : GET qui renvoie un texte
+  testSimple(): void {
+    fetch('/api/live/ratings/test')
+      .then(response => response.text())
+      .then(text => alert(text));
+  }
+
+  // @PathVariable : la valeur est dans l'URL
+  testPathVariable(): void {
+    fetch('/api/live/ratings/echo/42')
+      .then(response => response.text())
+      .then(text => alert(text));
+  }
+
+  // @RequestBody : POST avec un corps JSON
+  testBody(): void {
+    fetch('/api/live/ratings/body', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texte: 'hello' })
+    })
+      .then(response => response.text())
+      .then(text => alert(text));
   }
 }
